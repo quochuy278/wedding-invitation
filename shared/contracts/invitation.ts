@@ -41,6 +41,13 @@ export const invitationPaginationDefaults = {
 export const invitationTimeZoneHeader = "X-Time-Zone";
 export const invitationAdminNoteMaxLength = 2000;
 
+export const invitationInputLimits = {
+  addressIdLength: 128,
+  personalMessageLength: 2000,
+  maximumCreationAttempts: 5,
+  httpBodyLength: 8192,
+} as const;
+
 export type InvitationListParams = {
   page: number;
   pageSize: number;

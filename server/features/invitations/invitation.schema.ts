@@ -7,6 +7,7 @@ import {
   type CreateInvitationInput,
   type InvitationListParams,
   invitationAdminNoteMaxLength,
+  invitationInputLimits,
   invitationPaginationDefaults,
   type UpdateInvitationNoteInput,
   type ValidateInvitationCodeInput,
@@ -41,9 +42,21 @@ export function parseCreateInvitationInput(value: unknown): ParseResult<CreateIn
   const guestName = textField(value, "guestName", errors, 200);
   const email = textField(value, "email", errors, 254).toLowerCase();
   const phoneNumber = textField(value, "phoneNumber", errors, 50, false) || null;
-  const addressId = textField(value, "addressId", errors, 128);
+  const addressId: string = textField(
+    value,
+    "addressId",
+    errors,
+    invitationInputLimits.addressIdLength,
+  );
   const expiresAt = timestampField(value, "expiresAt", errors);
-  const personalMessage = textField(value, "personalMessage", errors, 2000, false) || null;
+  const personalMessageText: string = textField(
+    value,
+    "personalMessage",
+    errors,
+    invitationInputLimits.personalMessageLength,
+    false,
+  );
+  const personalMessage: string | null = personalMessageText || null;
   const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
   if (!validEmail) errors.push({ field: "email", message: "Must be a valid email address." });
   if (errors.length > 0) return { success: false, errors };

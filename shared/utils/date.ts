@@ -1,9 +1,34 @@
 import dayjs, { type Dayjs } from "dayjs";
+import timezone from "dayjs/plugin/timezone";
 import utc from "dayjs/plugin/utc";
 
 dayjs.extend(utc);
+dayjs.extend(timezone);
 
-const isoDateFormat = "YYYY-MM-DD";
+const isoDateFormat: string = "YYYY-MM-DD";
+
+export type DateTimeInputDefaults = { date: string; hour: string; minute: string };
+
+export function dateFromTimestamp(timestamp: string | number): Date {
+  return dayjs(timestamp).toDate();
+}
+
+export function timestampValue(timestamp: string): number {
+  return Date.parse(timestamp);
+}
+
+export function dateTimeInputDefaults(timestamp: string, timeZone: string): DateTimeInputDefaults {
+  const zonedDate: Dayjs = dayjs(timestamp).tz(timeZone);
+  const date: string = zonedDate.format("DD/MM/YYYY");
+  const hour: string = zonedDate.format("HH");
+  const minute: string = zonedDate.format("mm");
+  return { date, hour, minute };
+}
+
+export function formatDottedDate(timestamp: string, timeZone: string): string {
+  const date: string = formatLocalDate(timestamp, timeZone);
+  return date.replaceAll("/", ".");
+}
 
 export function now(): Dayjs {
   return dayjs();
@@ -11,6 +36,19 @@ export function now(): Dayjs {
 
 export function localTimeZone(): string {
   return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+}
+
+export function formatLocalDateTime(timestamp: string, timeZone?: string): string {
+  const date: Date = dateFromTimestamp(timestamp);
+  return date.toLocaleString("vi-VN", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  });
 }
 
 export function formatLocalDate(timestamp: string, timeZone?: string): string {
