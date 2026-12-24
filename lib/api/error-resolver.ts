@@ -11,6 +11,16 @@ export type ResolvedApiError = {
   cause: unknown;
 };
 
+export function apiErrorDetailMessage(
+  error: ResolvedApiError | null,
+  field: string,
+): string | undefined {
+  const detail: ApiErrorDetail | undefined = error?.details.find(
+    (entry: ApiErrorDetail): boolean => entry.field === field,
+  );
+  return detail?.message;
+}
+
 const apiErrorCodes: ReadonlySet<string> = new Set<string>(Object.values(ApiErrorCode));
 const statusCodeMap: Readonly<Partial<Record<number, ApiErrorCode>>> = {
   400: ApiErrorCode.BadRequest,

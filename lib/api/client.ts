@@ -66,6 +66,8 @@ async function refreshTokenResponseInterceptor(error: unknown): Promise<AxiosRes
   }
   const config: AuthRequestConfig = error.config;
   const url: string = config.url ?? "";
+  const sharedPublicRequest: boolean =
+    url.startsWith("/shared-invitations/") && !/\/(settings|responses)(?:\?|$)/.test(url);
   const excluded: boolean = [
     "/auth/login",
     "/auth/refresh",
@@ -73,7 +75,7 @@ async function refreshTokenResponseInterceptor(error: unknown): Promise<AxiosRes
     "/invitations/",
     "/health",
   ].some((path: string): boolean => url.startsWith(path));
-  if (config.authRetried || excluded) throw error;
+  if (config.authRetried || excluded || sharedPublicRequest) throw error;
   config.authRetried = true;
   try {
     await refreshAccessTokenOnce();

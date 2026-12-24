@@ -15,6 +15,12 @@ const lookupPolicy: RateLimitPolicy = {
   windowMs: 60 * 1000,
 };
 
+export const sharedInvitationWritePolicy: RateLimitPolicy = {
+  namespace: "shared-invitation-write",
+  limit: lookupPolicy.limit,
+  windowMs: lookupPolicy.windowMs,
+};
+
 export function requireGuestApiKey(request: Request): Response | null {
   if (request.headers.get(guestApiKeyHeader) === guestApiKey) return null;
   const body: ApiErrorResponse = {
@@ -29,8 +35,11 @@ export function requireGuestApiKey(request: Request): Response | null {
   });
 }
 
-export function invitationRateLimit(request: Request): Response | null {
-  const result: RateLimitResult = checkRateLimit(lookupPolicy, requestIdentity(request));
+export function invitationRateLimit(
+  request: Request,
+  policy: RateLimitPolicy = lookupPolicy,
+): Response | null {
+  const result: RateLimitResult = checkRateLimit(policy, requestIdentity(request));
   if (result.allowed) return null;
   const body: ApiErrorResponse = {
     error: { code: ApiErrorCode.RateLimited, message: "Too many invitation lookups." },
