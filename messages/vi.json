@@ -1,4 +1,25 @@
 {
+  "SharedInvitation": {
+    "greeting": "Trân trọng kính mời",
+    "metadataTitle": "Thiệp mời chung vui cùng gia đình",
+    "metadataDescription": "Trân trọng kính mời cô chú, anh chị đến chung vui. Xem thông tin tiệc và xác nhận số người tham dự tại đây.",
+    "confirm": "Xác nhận tham dự",
+    "description": "Gia đình rất mong được đón tiếp cô chú, anh chị. Vui lòng cho biết tổng số người cùng tham dự.",
+    "countLabel": "Có bao nhiêu người tham dự?",
+    "countHint": "Tính cả bản thân và những người đi cùng trong một lần xác nhận.",
+    "submit": "Gửi xác nhận",
+    "saving": "Đang ghi nhận…",
+    "cancel": "Đóng",
+    "loading": "Đang kiểm tra xác nhận…",
+    "saved": "Đã ghi nhận nhóm của bạn có {count} người tham dự.",
+    "edit": "Thay đổi số người",
+    "closed": "Đã đóng nhận đăng ký. Cô chú, anh chị vẫn có thể xem thông tin tiệc bên dưới.",
+    "storageFailed": "Trình duyệt chưa lưu được xác nhận. Vui lòng mở link bằng Safari hoặc Chrome và thử lại.",
+    "storageChanged": "Xác nhận trong trình duyệt vừa thay đổi. Vui lòng đóng cửa sổ này và mở lại để kiểm tra.",
+    "conflict": "Số người đã được cập nhật ở cửa sổ khác. Số mới đã được tải lại; vui lòng kiểm tra trước khi gửi.",
+    "retry": "Thử lại",
+    "browserHint": "Mỗi nhóm chỉ cần xác nhận một lần. Mở lại bằng trình duyệt này để xem hoặc sửa số người."
+  },
   "Metadata": {
     "title": "Thiệp mời cưới",
     "description": "Thiệp mời cưới trực tuyến"

@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { useTranslations } from "next-intl";
+import type { ReactElement, ReactNode } from "react";
 import ribbonBowImage from "@/public/assets/images/ornament-ribbon-bow.png";
 import { HeartDivider, InvitationHeartIcon } from "./heart-divider";
 import { Botanical } from "./invitation-decorations";
@@ -14,15 +15,50 @@ type HeroInvitation = {
   guestCount: number;
 };
 
-export function InvitationHero({
-  invitation,
-  ticketHref,
-}: {
-  invitation: HeroInvitation;
-  ticketHref: string;
-}) {
-  const t = useTranslations("Invitation.hero");
-  const couple = useTranslations("Invitation.couple");
+type InvitationHeroProps = { invitation: HeroInvitation; ticketHref: string };
+type InvitationHeroContentProps = {
+  date: string;
+  displayDate: string;
+  greeting: string;
+  action: ReactNode;
+};
+
+export function InvitationHero({ invitation, ticketHref }: InvitationHeroProps): ReactElement {
+  const t: ReturnType<typeof useTranslations> = useTranslations("Invitation.hero");
+  const greeting: string = t("guest", { name: invitation.guestName });
+  const action: ReactElement = (
+    <InvitationRsvp
+      code={invitation.code}
+      guestName={invitation.guestName}
+      status={invitation.status}
+      guestCount={invitation.guestCount}
+      ticketHref={ticketHref}
+    />
+  );
+  return (
+    <InvitationHeroContent
+      date={invitation.date}
+      displayDate={invitation.displayDate}
+      greeting={greeting}
+      action={action}
+    />
+  );
+}
+
+export function InvitationHeroContent({
+  date,
+  displayDate,
+  greeting,
+  action,
+}: InvitationHeroContentProps): ReactElement {
+  const t: ReturnType<typeof useTranslations> = useTranslations("Invitation.hero");
+  const couple: ReturnType<typeof useTranslations> = useTranslations("Invitation.couple");
+
+  const eyebrowLabel: string = t("eyebrow");
+  const groomName: string = couple("groom");
+  const brideName: string = couple("bride");
+  const welcomeLineOneLabel: string = t("welcomeLineOne");
+  const welcomeLineTwoLabel: string = t("welcomeLineTwo");
 
   return (
     <section
@@ -32,33 +68,27 @@ export function InvitationHero({
     >
       <div className="relative text-center">
         <p className="mb-2 font-label text-[10px] tracking-[0.3em] text-wedding-wine uppercase sm:text-[11px]">
-          {t("eyebrow")}
+          {eyebrowLabel}
         </p>
         <h1
           id="couple-names"
           className="font-heading text-[clamp(46px,12vw,68px)] leading-[1.3] font-normal tracking-[-0.065em] whitespace-nowrap text-wedding-wine sm:text-[clamp(43px,6.3vw,73px)]"
         >
-          {couple("groom")} <span className="mx-1 italic">&</span> {couple("bride")}
+          {groomName} <span className="mx-1 italic">&</span> {brideName}
         </h1>
         <HeartDivider wide />
         <time
           className="mb-4 block font-label text-[27px] tracking-[0.18em] text-wedding-wine"
-          dateTime={invitation.date}
+          dateTime={date}
         >
-          {invitation.displayDate}
+          {displayDate}
         </time>
-        <p className="mb-4 text-base font-medium">{t("guest", { name: invitation.guestName })}</p>
-        <InvitationRsvp
-          code={invitation.code}
-          guestName={invitation.guestName}
-          status={invitation.status}
-          guestCount={invitation.guestCount}
-          ticketHref={ticketHref}
-        />
+        <p className="mb-4 text-base font-medium">{greeting}</p>
+        {action}
         <p className="mt-3 text-[14px] leading-[1.5] sm:text-[15px]">
-          {t("welcomeLineOne")}
+          {welcomeLineOneLabel}
           <br />
-          {t("welcomeLineTwo")}
+          {welcomeLineTwoLabel}
         </p>
       </div>
       <HeroArtwork />
@@ -66,9 +96,15 @@ export function InvitationHero({
   );
 }
 
-function HeroArtwork() {
-  const t = useTranslations("Invitation.hero");
-  const couple = useTranslations("Invitation.couple");
+function HeroArtwork(): ReactElement {
+  const t: ReturnType<typeof useTranslations> = useTranslations("Invitation.hero");
+  const couple: ReturnType<typeof useTranslations> = useTranslations("Invitation.couple");
+
+  const groomInitial: string = couple("groom").charAt(0);
+  const brideInitial: string = couple("bride").charAt(0);
+  const artworkLineOneLabel: string = t("artworkLineOne");
+  const artworkLineTwoLabel: string = t("artworkLineTwo");
+  const artworkLineThreeLabel: string = t("artworkLineThree");
 
   return (
     <div
@@ -77,9 +113,9 @@ function HeroArtwork() {
     >
       <div className="absolute -inset-3 -z-10 rounded-[44%_56%_39%_61%/60%_45%_55%_40%] bg-[radial-gradient(ellipse_at_45%_40%,#eab8a44d,transparent_66%),radial-gradient(ellipse_at_75%_65%,#f0c7b447,transparent_60%)]" />
       <div className="absolute top-2 left-[28%] font-heading text-[115px] leading-[1.1] sm:text-[135px]">
-        <span>{couple("groom").charAt(0)}</span>
+        <span>{groomInitial}</span>
         <span className="absolute top-[52px] left-[65px] sm:top-[57px] sm:left-[70px]">
-          {couple("bride").charAt(0)}
+          {brideInitial}
         </span>
       </div>
       <Botanical className="absolute top-[105px] left-[2%] h-28 w-12 -rotate-[53deg] sm:top-[120px] sm:h-32 sm:w-[61px]" />
@@ -92,11 +128,11 @@ function HeroArtwork() {
         preload
       />
       <p className="absolute right-0 bottom-2 -rotate-12 text-center font-body text-[17px] leading-[1.4] italic mix-blend-multiply sm:right-[3%] sm:text-[19px]">
-        {t("artworkLineOne")}
+        {artworkLineOneLabel}
         <br />
-        {t("artworkLineTwo")}
+        {artworkLineTwoLabel}
         <br />
-        {t("artworkLineThree")} <InvitationHeartIcon />
+        {artworkLineThreeLabel} <InvitationHeartIcon />
       </p>
     </div>
   );
