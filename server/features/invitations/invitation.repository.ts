@@ -145,7 +145,10 @@ export const invitationRepository: InvitationRepository = {
               phone_number: true,
               level: true,
               deleted_at: true,
-              invitations: { where: { address_id: input.addressId }, select: { id: true } },
+              invitations: {
+                where: { address_id: input.addressId, voided_at: null },
+                select: { id: true },
+              },
             },
           });
           const existingContact = existingContacts[0];

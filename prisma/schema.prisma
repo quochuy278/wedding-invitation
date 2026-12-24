@@ -105,7 +105,7 @@ model Invitation {
   wishes             Wish[]
   responses          InvitationResponse[]
 
-  @@unique([user_id, address_id])
+  // Raw SQL migrations keep one unvoided invitation per guest and venue, and one shared per venue.
   @@index([address_id])
   @@map("invitations")
 }

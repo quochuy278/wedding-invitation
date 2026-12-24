@@ -14,7 +14,9 @@ invitation includes its existing RSVP in real statistics. **Void thiệp** requi
 confirmation and permanently invalidates that invitation. Its code, public pages,
 QR generation, previously issued QR, check-in, email resends and new RSVP/wish
 writes become unavailable. Stored contacts and response history remain intact;
-invitations for the same guest at other venues are unaffected. Voiding again
+invitations for the same guest at other venues are unaffected. The same guest can
+then receive a new invitation for that venue, with a new code and no RSVP; the
+voided one stays unavailable and uncounted. Voiding again
 succeeds without changing the original timestamp. Voided invitations cannot be
 changed back to test or real.
 
@@ -29,8 +31,9 @@ invitations that were voided. All views exclude soft-deleted invitations and
 contacts. Pagination describes the selected view. Summary cards always count
 only unvoided real invitations, with the selected venue, RSVP and date filters.
 
-Deploy `20261224100000_add_invitation_test_and_void` with `pnpm db:deploy`
-before serving this application version. No existing records need backfilling.
+Deploy `20261224100000_add_invitation_test_and_void` and
+`20261224110000_allow_reinvite_after_void` with `pnpm db:deploy` before serving
+this application version. No existing records need backfilling.
 
 Validation: `pnpm test`, `pnpm exec tsc --noEmit`, `pnpm build` and
 `tests/invitation-management.integration.test.ts` (in `pnpm test:integration`).

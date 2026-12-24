@@ -265,7 +265,7 @@
         "markReal": "Chuyển thành thiệp thật",
         "void": "Void thiệp",
         "confirmReal": "Chuyển thành thiệp thật? Phản hồi hiện có sẽ được tính vào thống kê khách thật.",
-        "confirmVoid": "Void thiệp của {name}? Link và QR sẽ hết hiệu lực; thiệp được loại khỏi thống kê. Thao tác này không thể hoàn tác.",
+        "confirmVoid": "Void thiệp của {name}? Link và QR sẽ hết hiệu lực; thiệp được loại khỏi thống kê. Thao tác này không thể hoàn tác, nhưng bạn có thể tạo thiệp mới cho khách này.",
         "summaryHint": "Thống kê chỉ tính thiệp thật chưa bị void, kể cả khi bạn đang xem thiệp test hoặc thiệp đã void.",
         "saved": "Đã cập nhật thiệp."
       },

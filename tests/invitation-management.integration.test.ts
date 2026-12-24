@@ -5,6 +5,7 @@ import { after, before, mock, test } from "node:test";
 import { prisma } from "@/server/db/prisma";
 import { issueTokens } from "@/server/features/auth/token";
 import { brevoService } from "@/server/features/invitations/brevo.service";
+import { InvitationCreationError } from "@/server/features/invitations/invitation.errors";
 import { invitationRepository } from "@/server/features/invitations/invitation.repository";
 import { invitationService } from "@/server/features/invitations/invitation.service";
 import { invitationEmailService } from "@/server/features/invitations/invitation-email.service";
@@ -145,6 +146,50 @@ test("void excludes real RSVP counts, preserves history and blocks previously is
     (await rsvpService.list()).some((item) => item.code === created.code),
     false,
   );
+});
+
+test("a voided guest can receive one new invitation for the same venue", async () => {
+  const baseline = await invitationService.list({ page: 1, pageSize: 100, addressId });
+  const first = await createInvitation("reinvite");
+  const input = {
+    guestName: first.guestName,
+    email: first.email,
+    phoneNumber: null,
+    addressId,
+    expiresAt: now().add(1, "day").toISOString(),
+    personalMessage: null,
+  };
+  const isDuplicate = (error: unknown): boolean =>
+    error instanceof InvitationCreationError && error.reason === "duplicateInvitation";
+  await rsvpService.create({ code: first.code, attendance: "yes", guestCount: 3 });
+  await assert.rejects(invitationService.create(input), isDuplicate);
+  assert.ok(await invitationService.updateManagement(first.code, { void: true }));
+
+  // Concurrent requests must still leave only one usable invitation.
+  const results = await Promise.allSettled([
+    invitationService.create(input),
+    invitationService.create(input),
+  ]);
+  const created = results.find((result) => result.status === "fulfilled");
+  const rejected = results.find((result) => result.status === "rejected");
+  assert.ok(created && rejected);
+  assert.ok(isDuplicate(rejected.reason));
+  const second = created.value;
+  assert.notEqual(second.code, first.code);
+  assert.equal(await prisma.user.count({ where: { email: first.email } }), 1);
+  assert.equal(await invitationService.getByCode(first.code), null);
+  assert.ok(await invitationService.getByCode(second.code));
+
+  await rsvpService.create({ code: second.code, attendance: "yes", guestCount: 2 });
+  const real = await invitationService.list({ page: 1, pageSize: 100, addressId });
+  assert.equal(real.summary.totalInvitations, baseline.summary.totalInvitations + 1);
+  assert.equal(real.summary.acceptedGuests, baseline.summary.acceptedGuests + 2);
+  const old = await prisma.invitation.findUniqueOrThrow({ where: { id: first.id } });
+  assert.equal(old.guest_count, 3);
+
+  assert.ok(await invitationService.updateManagement(second.code, { void: true }));
+  const third = await invitationService.create(input);
+  assert.ok(await invitationService.getByCode(third.code));
 });
 
 test("voiding a test invitation and changing one guest's invitation leave their other venue intact", async () => {
