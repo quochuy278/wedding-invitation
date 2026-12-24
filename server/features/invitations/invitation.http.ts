@@ -9,16 +9,20 @@ import {
 } from "@/server/shared/http/rate-limit";
 import { guestApiKey, guestApiKeyHeader } from "@/shared/contracts/guest-api";
 
-const lookupPolicy: RateLimitPolicy = {
+type InvitationRateLimitPolicy = RateLimitPolicy & { usePlatformIp?: boolean };
+
+const lookupPolicy: InvitationRateLimitPolicy = {
   namespace: "invitation-lookup",
   limit: 60,
   windowMs: 60 * 1000,
 };
 
-export const sharedInvitationWritePolicy: RateLimitPolicy = {
+export const sharedInvitationWritePolicy: InvitationRateLimitPolicy = {
   namespace: "shared-invitation-write",
-  limit: lookupPolicy.limit,
-  windowMs: lookupPolicy.windowMs,
+  limit: 20,
+  windowMs: 60_000,
+  blockDurationMs: 15 * 60_000,
+  usePlatformIp: true,
 };
 
 export function requireGuestApiKey(request: Request): Response | null {
@@ -37,9 +41,10 @@ export function requireGuestApiKey(request: Request): Response | null {
 
 export function invitationRateLimit(
   request: Request,
-  policy: RateLimitPolicy = lookupPolicy,
+  policy: InvitationRateLimitPolicy = lookupPolicy,
 ): Response | null {
-  const result: RateLimitResult = checkRateLimit(policy, requestIdentity(request));
+  const identity: string = requestIdentity(request, policy.usePlatformIp);
+  const result: RateLimitResult = checkRateLimit(policy, identity);
   if (result.allowed) return null;
   const body: ApiErrorResponse = {
     error: { code: ApiErrorCode.RateLimited, message: "Too many invitation lookups." },
