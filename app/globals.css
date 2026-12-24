@@ -21,6 +21,8 @@
   --color-wedding-cream: var(--wedding-cream);
   --color-wedding-warm-beige: var(--wedding-warm-beige);
   --color-wedding-soft-brown: var(--wedding-soft-brown);
+  --color-wedding-paper: var(--wedding-paper);
+  --color-wedding-ink: var(--wedding-ink);
   --color-neutral-white: var(--neutral-white);
   --color-neutral-black: var(--neutral-black);
   --color-sidebar-ring: var(--sidebar-ring);
@@ -68,6 +70,8 @@
   --wedding-cream: #f9f2e8;
   --wedding-warm-beige: #cbb9a6;
   --wedding-soft-brown: #8b6f56;
+  --wedding-paper: #fbf7ef;
+  --wedding-ink: #66504a;
   --neutral-white: #ffffff;
   --neutral-black: #000000;
 
