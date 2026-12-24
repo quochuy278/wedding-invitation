@@ -5,6 +5,7 @@ import { type RsvpRecord, rsvpRepository } from "./rsvp.repository";
 import type { CreateRsvpInput, Rsvp } from "./rsvp.types";
 
 function toRsvp(record: RsvpRecord): Rsvp {
+  if (!record.user) throw new Error("Personal invitation requires a guest.");
   return {
     id: record.id,
     code: record.code,

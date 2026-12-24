@@ -17,6 +17,7 @@ import type { InvitationListCriteria } from "./invitation.schema";
 import { invitationEmailService, toCreatedInvitationDto } from "./invitation-email.service";
 
 export function toInvitationDto(invitation: PublicInvitationRecord): InvitationDto {
+  if (!invitation.user) throw new Error("Personal invitation requires a guest.");
   return {
     id: invitation.id,
     code: invitation.code,
@@ -53,6 +54,7 @@ export const invitationService = {
     return {
       ...result,
       items: result.items.map((invitation) => {
+        if (!invitation.user) throw new Error("Personal invitation requires a guest.");
         const emailStatus = invitationEmailService.visibleStatus(
           invitation.email_status,
           invitation.email_attempted_at,

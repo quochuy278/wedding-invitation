@@ -27,6 +27,7 @@ const adminInvitationSelect = {
 } as const satisfies Prisma.InvitationSelect;
 
 const adminInvitationWhere = {
+  type: "PERSONAL",
   deleted_at: null,
   user: { deleted_at: null },
 } satisfies Prisma.InvitationWhereInput;
@@ -93,6 +94,7 @@ export function activeInvitationWhere(code: string): Prisma.InvitationWhereInput
   const currentDate: Date = now().toDate();
   return {
     code,
+    type: "PERSONAL",
     deleted_at: null,
     expires_at: { gt: currentDate },
     user: {

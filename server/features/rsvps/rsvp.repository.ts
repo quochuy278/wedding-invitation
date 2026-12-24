@@ -22,6 +22,7 @@ export const rsvpRepository = {
   findMany(): Promise<RsvpRecord[]> {
     return prisma.invitation.findMany({
       where: {
+        type: "PERSONAL",
         status: { in: [...confirmedInvitationStatuses, "declined"] },
         deleted_at: null,
         user: { deleted_at: null },
