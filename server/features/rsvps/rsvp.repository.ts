@@ -25,6 +25,8 @@ export const rsvpRepository = {
         type: "PERSONAL",
         status: { in: [...confirmedInvitationStatuses, "declined"] },
         deleted_at: null,
+        is_test: false,
+        voided_at: null,
         user: { deleted_at: null },
       },
       select: rsvpSelect,

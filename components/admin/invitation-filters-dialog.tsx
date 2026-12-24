@@ -23,13 +23,13 @@ import {
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { useAddresses } from "@/hooks/queries/use-addresses";
-import type { InvitationListParams } from "@/shared/contracts/invitation";
+import { type InvitationListParams, invitationCategories } from "@/shared/contracts/invitation";
 import { localTimeZone, parseCalendarDate } from "@/shared/utils/date";
 import { invitationStatuses } from "@/shared/utils/invitation-status";
 
 type FilterValues = Pick<
   InvitationListParams,
-  "addressId" | "status" | "updatedFrom" | "updatedTo"
+  "addressId" | "status" | "updatedFrom" | "updatedTo" | "category"
 >;
 
 export type InvitationFilters = FilterValues & { timeZone?: string };
@@ -59,6 +59,7 @@ export function InvitationFiltersDialog({
   const activeCount: number = [
     filters.addressId,
     filters.status,
+    filters.category && filters.category !== "real",
     filters.updatedFrom || filters.updatedTo,
   ].filter(Boolean).length;
   const buttonLabel: string = activeCount
@@ -71,8 +72,8 @@ export function InvitationFiltersDialog({
 
   function handleOpenChange(nextOpen: boolean): void {
     if (nextOpen) {
-      const { addressId, status, updatedFrom, updatedTo } = filters;
-      setDraft({ addressId, status, updatedFrom, updatedTo });
+      const { addressId, status, updatedFrom, updatedTo, category } = filters;
+      setDraft({ addressId, status, updatedFrom, updatedTo, category });
       setOpenSections(defaultOpenSections);
       setDateError(undefined);
     }
@@ -129,6 +130,23 @@ export function InvitationFiltersDialog({
         </DialogHeader>
         <form className="space-y-4" onSubmit={handleApply}>
           <Accordion value={openSections} onValueChange={setOpenSections}>
+            <AccordionItem value="category">
+              <AccordionTrigger>{t("management.category")}</AccordionTrigger>
+              <AccordionContent>
+                <NativeSelect
+                  aria-label={t("management.category")}
+                  value={draft.category ?? "real"}
+                  onChange={(event) => changeFilter("category", event.currentTarget.value)}
+                  className="w-full"
+                >
+                  {invitationCategories.map((category) => (
+                    <NativeSelectOption key={category} value={category}>
+                      {t(`management.${category}`)}
+                    </NativeSelectOption>
+                  ))}
+                </NativeSelect>
+              </AccordionContent>
+            </AccordionItem>
             <AccordionItem value="address">
               <AccordionTrigger>{t("address")}</AccordionTrigger>
               <AccordionContent className="space-y-2">

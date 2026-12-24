@@ -7,6 +7,7 @@ import type {
   InvitationCodeValidationDto,
   InvitationDto,
   InvitationListDto,
+  UpdateInvitationManagementInput,
   UpdateInvitationNoteInput,
 } from "@/shared/contracts/invitation";
 import { now, timestampValue } from "@/shared/utils/date";
@@ -64,6 +65,8 @@ export const invitationService = {
         );
         return {
           id: invitation.id,
+          isTest: invitation.is_test,
+          voidedAt: invitation.voided_at?.toISOString() ?? null,
           code: invitation.code,
           guestName: invitation.user.full_name,
           email: invitation.user.email,
@@ -76,7 +79,9 @@ export const invitationService = {
           emailStatus,
           emailError: invitation.email_error,
           canResendEmail:
-            invitation.expires_at.getTime() > currentTime && emailStatus !== "pending",
+            !invitation.voided_at &&
+            invitation.expires_at.getTime() > currentTime &&
+            emailStatus !== "pending",
         };
       }),
     };
@@ -86,6 +91,12 @@ export const invitationService = {
     const normalizedCode: string = normalizeInvitationCode(code);
     if (!isInvitationCode(normalizedCode)) return Promise.resolve(false);
     return invitationRepository.updateAdminNote(normalizedCode, input.adminNote);
+  },
+
+  updateManagement(code: string, input: UpdateInvitationManagementInput): Promise<boolean> {
+    const normalizedCode = normalizeInvitationCode(code);
+    if (!isInvitationCode(normalizedCode)) return Promise.resolve(false);
+    return invitationRepository.updateManagement(normalizedCode, input);
   },
 
   async validateCode(code: string): Promise<InvitationCodeValidationDto> {

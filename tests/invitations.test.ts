@@ -3,7 +3,9 @@ import test from "node:test";
 import type { AxiosAdapter } from "axios";
 import { apiClient } from "@/lib/api/client";
 import {
+  parseCreateInvitationInput,
   parseInvitationListQuery,
+  parseUpdateInvitationManagementInput,
   parseUpdateInvitationNoteInput,
   validateInvitationCodeInputSchema,
 } from "@/server/features/invitations/invitation.schema";
@@ -15,6 +17,51 @@ import {
   invitationTimeZoneHeader,
 } from "@/shared/contracts/invitation";
 import { isInvitationCodeInput, normalizeInvitationCode } from "@/shared/utils/invitation-code";
+
+test("management accepts one test toggle or a permanent void without coercion", () => {
+  for (const input of [{ isTest: true }, { isTest: false }, { void: true }]) {
+    assert.deepEqual(parseUpdateInvitationManagementInput(input), { success: true, data: input });
+  }
+  for (const input of [
+    null,
+    {},
+    { isTest: "false" },
+    { void: false },
+    { void: true, isTest: true },
+    { voidedAt: null },
+  ]) {
+    assert.equal(parseUpdateInvitationManagementInput(input).success, false);
+  }
+});
+
+test("creation accepts an optional boolean test flag and rejects coercion", () => {
+  const input = {
+    guestName: "Test guest",
+    email: "guest@example.invalid",
+    addressId: "venue",
+    expiresAt: "2027-01-15T12:00:00Z",
+  };
+  for (const isTest of [true, false]) {
+    const parsed = parseCreateInvitationInput({ ...input, isTest });
+    assert.ok(parsed.success);
+    assert.equal(parsed.data.isTest, isTest);
+  }
+  assert.ok(parseCreateInvitationInput(input).success);
+  for (const isTest of ["true", "false", 1, null]) {
+    assert.equal(parseCreateInvitationInput({ ...input, isTest }).success, false);
+  }
+});
+
+test("category filters accept explicit real, test, voided and all views", () => {
+  for (const category of ["real", "test", "voided", "all"]) {
+    const parsed = parseInvitationListQuery(new URLSearchParams({ category }));
+    assert.ok(parsed.success);
+    assert.equal(parsed.data.category, category);
+  }
+  for (const query of ["category=unknown", "category=test&category=all"]) {
+    assert.equal(parseInvitationListQuery(new URLSearchParams(query)).success, false);
+  }
+});
 
 test("invitation codes contain exactly six uppercase ASCII letters or digits", () => {
   for (let index = 0; index < 100; index += 1)

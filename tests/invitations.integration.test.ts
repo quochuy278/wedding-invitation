@@ -174,11 +174,15 @@ test("list pagination uses stable order, global summary and excludes deleted rec
       "emailStatus",
       "emailError",
       "canResendEmail",
+      "isTest",
+      "voidedAt",
     ].sort(),
   );
   assert.equal(expired.phoneNumber, null);
   assert.equal(expired.email, guest.email);
   assert.equal(expired.adminNote, null);
+  assert.equal(expired.isTest, false);
+  assert.equal(expired.voidedAt, null);
   assert.equal(expired.updatedAt, invitations[0].updated_at.toISOString());
   assert.equal(first.items.find((item) => item.id === invitations[3].id)?.status, "custom-status");
 });

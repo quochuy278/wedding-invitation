@@ -40,6 +40,9 @@ export const invitationPaginationDefaults = {
 
 export const invitationTimeZoneHeader = "X-Time-Zone";
 export const invitationAdminNoteMaxLength = 2000;
+export const invitationCategories = ["real", "test", "voided", "all"] as const;
+export type InvitationCategory = (typeof invitationCategories)[number];
+export type UpdateInvitationManagementInput = { isTest: boolean } | { void: true };
 
 export const invitationInputLimits = {
   addressIdLength: 128,
@@ -53,12 +56,15 @@ export type InvitationListParams = {
   pageSize: number;
   addressId?: string;
   status?: string;
+  category?: InvitationCategory;
   updatedFrom?: string;
   updatedTo?: string;
 };
 
 export type InvitationListItemDto = {
   id: string;
+  isTest: boolean;
+  voidedAt: string | null;
   code: string;
   guestName: string;
   email: string;
@@ -98,6 +104,7 @@ export type InvitationListDto = {
 };
 
 export type CreateInvitationInput = {
+  isTest?: boolean;
   guestName: string;
   email: string;
   phoneNumber: string | null;

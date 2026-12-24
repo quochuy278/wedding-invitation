@@ -40,9 +40,13 @@ defaults to five records per page and supports up to 100. Invalid pagination
 parameters return `400`; requests past the last page return the last page. The
 `{ data }` response contains `items`, `pagination` (`page`, `pageSize`, `totalItems`,
 `totalPages`) and `summary` (`totalInvitations`, `acceptedInvitations`,
-`acceptedGuests`, `pendingInvitations`). Summary values cover the entire list.
-Admin lists include expired invitations and exclude soft-deleted invitations and
-users. `/dashboard/invitations` keeps the current page in client state; changing
+`acceptedGuests`, `pendingInvitations`). Summary values count real, unvoided
+invitations across all pages within the venue, RSVP and date filters. Admin lists
+default to real, unvoided invitations; `category=test|voided|all` exposes the other
+views without including them in real guest summaries. Lists include expired
+invitations and exclude soft-deleted invitations and users. See
+[test and void management](docs/invitation-management.md) for actions and API details.
+`/dashboard/invitations` keeps the current page in client state; changing
 the page changes the React Query key and fetches that API page without navigation
 or URL changes. Reloading starts at page 1. The table shows the invitation's last
 update date, rather than a response date.

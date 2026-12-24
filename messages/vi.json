@@ -187,7 +187,7 @@
       "description": "Theo dõi nhanh tình trạng thiệp mời và số khách đã xác nhận tham dự.",
       "createAction": "Tạo thiệp mời",
       "totalInvitations": "Tổng thiệp đã tạo",
-      "totalHint": "Bao gồm tất cả trạng thái",
+      "totalHint": "Không tính thiệp test và thiệp đã void",
       "acceptedInvitations": "Thiệp đã chấp nhận",
       "acceptedHint": "{count} thiệp đang chờ phản hồi",
       "guestCount": "Số khách tham dự",
@@ -212,6 +212,8 @@
       "retry": "Thử lại"
     },
     "createInvitation": {
+      "isTest": "Thiệp test",
+      "testHint": "Vẫn mở thiệp và thử phản hồi bình thường, nhưng không tính vào danh sách và thống kê khách thật.",
       "title": "Tạo thiệp mời",
       "description": "Tạo thiệp riêng cho khách và chọn địa điểm tổ chức đã lưu.",
       "formTitle": "Thông tin khách mời",
@@ -253,6 +255,20 @@
       "timezoneHint": "Thời gian theo múi giờ {timezone}."
     },
     "invitations": {
+      "management": {
+        "category": "Loại thiệp",
+        "real": "Thiệp thật",
+        "test": "Thiệp test",
+        "voided": "Đã void",
+        "all": "Tất cả thiệp",
+        "markTest": "Đánh dấu là thiệp test",
+        "markReal": "Chuyển thành thiệp thật",
+        "void": "Void thiệp",
+        "confirmReal": "Chuyển thành thiệp thật? Phản hồi hiện có sẽ được tính vào thống kê khách thật.",
+        "confirmVoid": "Void thiệp của {name}? Link và QR sẽ hết hiệu lực; thiệp được loại khỏi thống kê. Thao tác này không thể hoàn tác.",
+        "summaryHint": "Thống kê chỉ tính thiệp thật chưa bị void, kể cả khi bạn đang xem thiệp test hoặc thiệp đã void.",
+        "saved": "Đã cập nhật thiệp."
+      },
       "title": "Danh sách thiệp mời",
       "description": "Kiểm kê khách đã phản hồi và tổng số người xác nhận tham dự.",
       "totalInvitations": "Tổng thiệp mời",

@@ -9,6 +9,7 @@ import {
   type InvitationListDto,
   type InvitationListParams,
   invitationTimeZoneHeader,
+  type UpdateInvitationManagementInput,
   type UpdateInvitationNoteInput,
   type ValidateInvitationCodeInput,
 } from "@/shared/contracts/invitation";
@@ -36,6 +37,9 @@ export const invitationService = {
   },
   async updateAdminNote(code: string, input: UpdateInvitationNoteInput): Promise<void> {
     await apiClient.patch(`/invitation-notes/${encodeURIComponent(code)}`, input);
+  },
+  async updateManagement(code: string, input: UpdateInvitationManagementInput): Promise<void> {
+    await apiClient.patch(`/invitation-management/${encodeURIComponent(code)}`, input);
   },
 
   async validateCode(input: ValidateInvitationCodeInput): Promise<InvitationCodeValidationDto> {
