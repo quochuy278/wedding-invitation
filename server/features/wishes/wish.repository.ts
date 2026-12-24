@@ -9,7 +9,9 @@ const wishSelect = { id: true, content: true, created_at: true } as const;
 export const wishRepository = {
   findMany(code: string) {
     return prisma.wish.findMany({
-      where: { invitation: { code, deleted_at: null, user: { deleted_at: null } } },
+      where: {
+        invitation: { code, type: "PERSONAL", deleted_at: null, user: { deleted_at: null } },
+      },
       select: wishSelect,
       orderBy: [{ created_at: "asc" }, { id: "asc" }],
     });

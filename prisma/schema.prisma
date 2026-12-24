@@ -8,15 +8,15 @@ datasource db {
 }
 
 model User {
-  id            String      @id @default(cuid())
+  id            String       @id @default(cuid())
   full_name     String
-  phone_number  String?     @unique
-  email         String      @unique
-  level         Int         @default(1)
+  phone_number  String?      @unique
+  email         String       @unique
+  level         Int          @default(1)
   password_hash String?
-  created_at    DateTime    @default(now()) @db.Timestamptz(3)
-  updated_at    DateTime    @updatedAt @db.Timestamptz(3)
-  deleted_at    DateTime?   @db.Timestamptz(3)
+  created_at    DateTime     @default(now()) @db.Timestamptz(3)
+  updated_at    DateTime     @updatedAt @db.Timestamptz(3)
+  deleted_at    DateTime?    @db.Timestamptz(3)
   invitations   Invitation[]
   sessions      Session[]
 
@@ -72,10 +72,16 @@ enum InvitationEmailStatus {
   bounced
 }
 
+enum InvitationType {
+  PERSONAL
+  SHARED
+}
+
 model Invitation {
   id                 String                 @id @default(cuid())
   code               String                 @unique
-  user_id            String
+  user_id            String?
+  type               InvitationType         @default(PERSONAL)
   address_id         String
   status             String
   guest_count        Int                    @default(1)
@@ -89,14 +95,32 @@ model Invitation {
   created_at         DateTime               @default(now()) @db.Timestamptz(3)
   updated_at         DateTime               @updatedAt @db.Timestamptz(3)
   expires_at         DateTime               @db.Timestamptz(3)
+  closed_at          DateTime?              @db.Timestamptz(3)
+  version            Int                    @default(0)
   deleted_at         DateTime?              @db.Timestamptz(3)
-  user               User                   @relation(fields: [user_id], references: [id], onUpdate: Cascade, onDelete: Restrict)
+  user               User?                  @relation(fields: [user_id], references: [id], onUpdate: Cascade, onDelete: Restrict)
   address            Address                @relation(fields: [address_id], references: [id], onUpdate: Cascade, onDelete: Restrict)
   wishes             Wish[]
+  responses          InvitationResponse[]
 
   @@unique([user_id, address_id])
   @@index([address_id])
   @@map("invitations")
+}
+
+model InvitationResponse {
+  id                String     @id @default(cuid())
+  invitation_id     String
+  response_key_hash String
+  guest_count       Int
+  version           Int        @default(1)
+  created_at        DateTime   @default(now()) @db.Timestamptz(3)
+  updated_at        DateTime   @updatedAt @db.Timestamptz(3)
+  invitation        Invitation @relation(fields: [invitation_id], references: [id], onUpdate: Cascade, onDelete: Restrict)
+
+  @@unique([invitation_id, response_key_hash])
+  @@index([invitation_id, created_at, id])
+  @@map("invitation_responses")
 }
 
 model Wish {

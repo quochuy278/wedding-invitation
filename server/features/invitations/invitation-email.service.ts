@@ -10,6 +10,7 @@ import { BrevoEmailError, brevoService } from "./brevo.service";
 import { activeInvitationWhere, type CreatedInvitationRecord } from "./invitation.repository";
 
 export function toCreatedInvitationDto(invitation: CreatedInvitationRecord): CreatedInvitationDto {
+  if (!invitation.user) throw new Error("Personal invitation requires a guest.");
   return {
     id: invitation.id,
     code: invitation.code,

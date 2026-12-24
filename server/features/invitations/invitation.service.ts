@@ -9,7 +9,7 @@ import type {
   InvitationListDto,
   UpdateInvitationNoteInput,
 } from "@/shared/contracts/invitation";
-import { now } from "@/shared/utils/date";
+import { now, timestampValue } from "@/shared/utils/date";
 import { isInvitationCode, normalizeInvitationCode } from "@/shared/utils/invitation-code";
 import { InvitationCreationError } from "./invitation.errors";
 import { invitationRepository, type PublicInvitationRecord } from "./invitation.repository";
@@ -17,6 +17,7 @@ import type { InvitationListCriteria } from "./invitation.schema";
 import { invitationEmailService, toCreatedInvitationDto } from "./invitation-email.service";
 
 export function toInvitationDto(invitation: PublicInvitationRecord): InvitationDto {
+  if (!invitation.user) throw new Error("Personal invitation requires a guest.");
   return {
     id: invitation.id,
     code: invitation.code,
@@ -38,7 +39,9 @@ export function toInvitationDto(invitation: PublicInvitationRecord): InvitationD
 
 export const invitationService = {
   async create(input: CreateInvitationInput): Promise<CreatedInvitationDto> {
-    const hasFutureDeadline = Date.parse(input.expiresAt) > now().valueOf();
+    const deadline: number = timestampValue(input.expiresAt);
+    const currentTime: number = now().valueOf();
+    const hasFutureDeadline: boolean = deadline > currentTime;
     if (!hasFutureDeadline) throw new InvitationCreationError("expiredDeadline", ["expiresAt"]);
     const invitation = await invitationRepository.create(input);
     const created = toCreatedInvitationDto(invitation);
@@ -53,6 +56,7 @@ export const invitationService = {
     return {
       ...result,
       items: result.items.map((invitation) => {
+        if (!invitation.user) throw new Error("Personal invitation requires a guest.");
         const emailStatus = invitationEmailService.visibleStatus(
           invitation.email_status,
           invitation.email_attempted_at,
