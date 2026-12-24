@@ -8,6 +8,7 @@ import {
   type CreateInvitationInput,
   type InvitationListDto,
   invitationInputLimits,
+  type UpdateInvitationManagementInput,
 } from "@/shared/contracts/invitation";
 import { dateFromTimestamp, now } from "@/shared/utils/date";
 import { isConfirmedInvitationStatus } from "@/shared/utils/invitation-status";
@@ -21,6 +22,8 @@ const adminInvitationSelect = {
   status: true,
   guest_count: true,
   admin_note: true,
+  is_test: true,
+  voided_at: true,
   updated_at: true,
   email_status: true,
   email_error: true,
@@ -85,6 +88,7 @@ type InvitationRepository = {
   create(input: CreateInvitationInput): Promise<CreatedInvitationRecord>;
   findPage(params: InvitationListCriteria): Promise<InvitationListResult>;
   updateAdminNote(code: string, adminNote: string | null): Promise<boolean>;
+  updateManagement(code: string, input: UpdateInvitationManagementInput): Promise<boolean>;
   findActiveIdByCode(code: string): Promise<InvitationIdRecord | null>;
   findActiveByCode(code: string): Promise<PublicInvitationRecord | null>;
   checkIn(invitation: {
@@ -100,6 +104,7 @@ export function activeInvitationWhere(code: string): Prisma.InvitationWhereInput
     code,
     type: "PERSONAL",
     deleted_at: null,
+    voided_at: null,
     expires_at: { gt: currentDate },
     user: {
       deleted_at: null,
@@ -168,6 +173,7 @@ export const invitationRepository: InvitationRepository = {
           const data: Prisma.InvitationCreateInput = {
             code: invitationCodeGenerator.generate(),
             status: "pending",
+            is_test: input.isTest ?? false,
             guest_count: 0,
             expires_at: expiresAt,
             personal_message: input.personalMessage,
@@ -203,16 +209,23 @@ export const invitationRepository: InvitationRepository = {
     if (params.addressId) where.address_id = params.addressId;
     if (params.status) where.status = params.status;
     if (params.updatedAt) where.updated_at = params.updatedAt;
+    const summaryWhere: Prisma.InvitationWhereInput = { ...where, is_test: false, voided_at: null };
+    const category = params.category ?? "real";
+    if (category === "real" || category === "test") {
+      where.is_test = category === "test";
+      where.voided_at = null;
+    }
+    if (category === "voided") where.voided_at = { not: null };
     // Count, summary and rows share a snapshot, even if invitations change during the request.
     return prisma.$transaction(
       async (transaction): Promise<InvitationListResult> => {
         const groups = await transaction.invitation.groupBy({
           by: ["status"],
-          where,
+          where: summaryWhere,
           _count: { _all: true },
           _sum: { guest_count: true },
         });
-        const totalItems: number = groups.reduce((total, group) => total + group._count._all, 0);
+        const totalItems: number = await transaction.invitation.count({ where });
         const totalPages: number = Math.max(1, Math.ceil(totalItems / params.pageSize));
         const page: number = Math.min(params.page, totalPages);
         const confirmed = groups.filter((group) => isConfirmedInvitationStatus(group.status));
@@ -228,7 +241,7 @@ export const invitationRepository: InvitationRepository = {
           items,
           pagination: { page, pageSize: params.pageSize, totalItems, totalPages },
           summary: {
-            totalInvitations: totalItems,
+            totalInvitations: groups.reduce((total, group) => total + group._count._all, 0),
             acceptedInvitations: confirmed.reduce((total, group) => total + group._count._all, 0),
             acceptedGuests: confirmed.reduce(
               (total, group) => total + (group._sum.guest_count ?? 0),
@@ -248,6 +261,21 @@ export const invitationRepository: InvitationRepository = {
       data: { admin_note: adminNote },
     });
     return result.count === 1;
+  },
+
+  async updateManagement(code, input): Promise<boolean> {
+    const isVoid = "void" in input;
+    const result = await prisma.invitation.updateMany({
+      where: { ...adminInvitationWhere, code, voided_at: null },
+      data: isVoid ? { voided_at: now().toDate() } : { is_test: input.isTest },
+    });
+    if (result.count === 1) return true;
+    if (!isVoid) return false;
+    const existing = await prisma.invitation.findFirst({
+      where: { ...adminInvitationWhere, code, voided_at: { not: null } },
+      select: { id: true },
+    });
+    return existing !== null;
   },
 
   checkIn(invitation) {

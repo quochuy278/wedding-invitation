@@ -14,9 +14,11 @@ import type {
   InvitationDto,
   InvitationListDto,
   InvitationListParams,
+  UpdateInvitationManagementInput,
   UpdateInvitationNoteInput,
   ValidateInvitationCodeInput,
 } from "@/shared/contracts/invitation";
+import { rsvpQueryKeys } from "./use-rsvps";
 
 export const invitationQueryKeys = {
   all: ["invitations"] as const,
@@ -55,6 +57,25 @@ export function useResendInvitationEmail(): UseMutationResult<void, ResolvedApiE
 }
 
 type InvitationNoteMutationInput = UpdateInvitationNoteInput & { code: string };
+
+type InvitationManagementMutationInput = { code: string; input: UpdateInvitationManagementInput };
+
+export function useUpdateInvitationManagement(): UseMutationResult<
+  void,
+  ResolvedApiError,
+  InvitationManagementMutationInput
+> {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ code, input }) => invitationService.updateManagement(code, input),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: invitationQueryKeys.all }),
+        queryClient.invalidateQueries({ queryKey: rsvpQueryKeys.all }),
+      ]);
+    },
+  });
+}
 
 export function useUpdateInvitationNote(): UseMutationResult<
   void,

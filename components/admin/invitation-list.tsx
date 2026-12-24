@@ -38,7 +38,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { useInvitations, useResendInvitationEmail } from "@/hooks/queries/use-invitations";
+import {
+  useInvitations,
+  useResendInvitationEmail,
+  useUpdateInvitationManagement,
+} from "@/hooks/queries/use-invitations";
 import {
   type InvitationListItemDto,
   type InvitationListParams,
@@ -109,7 +113,13 @@ export function InvitationList(): ReactElement {
     timeZone,
   );
   const resendEmail = useResendInvitationEmail();
-  const hasFilters: boolean = Boolean(filters.addressId || filters.status || timeZone);
+  const management = useUpdateInvitationManagement();
+  const hasFilters: boolean = Boolean(
+    filters.addressId ||
+      filters.status ||
+      timeZone ||
+      (filters.category && filters.category !== "real"),
+  );
   const emptyMessage: string = hasFilters ? t("emptyFiltered") : t("empty");
   const busy: boolean = isFetching;
   const currentPage: number = data?.pagination.page ?? page;
@@ -271,6 +281,16 @@ export function InvitationList(): ReactElement {
       resendEmail.mutate(invitation.code);
     }
 
+    function handleToggleTest(): void {
+      if (invitation.isTest && !window.confirm(t("management.confirmReal"))) return;
+      management.mutate({ code: invitation.code, input: { isTest: !invitation.isTest } });
+    }
+
+    function handleVoid(): void {
+      if (!window.confirm(t("management.confirmVoid", { name: invitation.guestName }))) return;
+      management.mutate({ code: invitation.code, input: { void: true } });
+    }
+
     return (
       <TableRow key={invitation.id}>
         <TableCell className="min-w-44 max-w-64 whitespace-normal wrap-anywhere">
@@ -286,7 +306,13 @@ export function InvitationList(): ReactElement {
         <TableCell className="min-w-36 max-w-56 whitespace-normal wrap-anywhere">
           {invitation.address.name}
         </TableCell>
-        <TableCell>{statusBadge}</TableCell>
+        <TableCell>
+          <div className="flex flex-wrap gap-1">
+            {statusBadge}
+            {invitation.isTest && <Badge variant="outline">{t("management.test")}</Badge>}
+            {invitation.voidedAt && <Badge variant="destructive">{t("management.voided")}</Badge>}
+          </div>
+        </TableCell>
         <TableCell className="text-center">{invitation.guestCount}</TableCell>
         <TableCell className="text-muted-foreground">{updatedAt}</TableCell>
         <TableCell className="max-w-48 whitespace-normal">
@@ -352,6 +378,19 @@ export function InvitationList(): ReactElement {
               <DropdownMenuItem disabled={resendDisabled} onClick={handleResendEmail}>
                 {t("email.resend")}
               </DropdownMenuItem>
+              <DropdownMenuItem
+                disabled={Boolean(invitation.voidedAt) || management.isPending}
+                onClick={handleToggleTest}
+              >
+                {t(invitation.isTest ? "management.markReal" : "management.markTest")}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                variant="destructive"
+                disabled={Boolean(invitation.voidedAt) || management.isPending}
+                onClick={handleVoid}
+              >
+                {t("management.void")}
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </TableCell>
@@ -396,6 +435,17 @@ export function InvitationList(): ReactElement {
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {summaryCards.map(renderSummaryCard)}
       </section>
+      <p className="text-sm text-muted-foreground">{t("management.summaryHint")}</p>
+      {management.isError && (
+        <p role="alert" className="text-sm text-destructive">
+          {errorT(management.error.code)}
+        </p>
+      )}
+      {management.isSuccess && (
+        <p role="status" className="text-sm text-muted-foreground">
+          {t("management.saved")}
+        </p>
+      )}
 
       <Card>
         <CardHeader className="flex-row items-center justify-between gap-3">

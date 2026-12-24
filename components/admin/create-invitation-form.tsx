@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useAddresses } from "@/hooks/queries/use-addresses";
 import { useCreateInvitation } from "@/hooks/queries/use-invitations";
@@ -103,6 +104,7 @@ export function CreateInvitationForm({
       addressId: selectedAddressId,
       expiresAt: formTimestamp(data, "expiresAt"),
       personalMessage: formText(data, "personalMessage") || null,
+      isTest: data.has("isTest"),
     };
     mutation.mutate(input);
   }
@@ -181,6 +183,18 @@ export function CreateInvitationForm({
                 <form onSubmit={handleSubmit} onReset={handleReset}>
                   <fieldset disabled={disabled} className="min-w-0">
                     <FieldGroup>
+                      <Field orientation="horizontal">
+                        <div className="flex-1 space-y-1">
+                          <FieldLabel htmlFor="isTest">{t("isTest")}</FieldLabel>
+                          <FieldDescription id="isTest-hint">{t("testHint")}</FieldDescription>
+                        </div>
+                        <Switch
+                          id="isTest"
+                          name="isTest"
+                          aria-describedby="isTest-hint"
+                          disabled={disabled}
+                        />
+                      </Field>
                       <div className="grid gap-5 sm:grid-cols-2">
                         <AdminFormField
                           name="guestName"

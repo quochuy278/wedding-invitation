@@ -7,8 +7,10 @@ import {
   type CreateInvitationInput,
   type InvitationListParams,
   invitationAdminNoteMaxLength,
+  invitationCategories,
   invitationInputLimits,
   invitationPaginationDefaults,
+  type UpdateInvitationManagementInput,
   type UpdateInvitationNoteInput,
   type ValidateInvitationCodeInput,
 } from "@/shared/contracts/invitation";
@@ -18,6 +20,19 @@ import { isInvitationCode, normalizeInvitationCode } from "@/shared/utils/invita
 export type InvitationListCriteria = Omit<InvitationListParams, "updatedFrom" | "updatedTo"> & {
   updatedAt?: { gte?: Date; lt?: Date };
 };
+
+export function parseUpdateInvitationManagementInput(
+  value: unknown,
+): ParseResult<UpdateInvitationManagementInput> {
+  if (isRecord(value) && Object.keys(value).length === 1) {
+    if (typeof value.isTest === "boolean") return { success: true, data: { isTest: value.isTest } };
+    if (value.void === true) return { success: true, data: { void: true } };
+  }
+  return {
+    success: false,
+    errors: [{ field: "body", message: "Provide either isTest (boolean) or void: true." }],
+  };
+}
 
 export function parseUpdateInvitationNoteInput(
   value: unknown,
@@ -58,11 +73,22 @@ export function parseCreateInvitationInput(value: unknown): ParseResult<CreateIn
   );
   const personalMessage: string | null = personalMessageText || null;
   const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  if (value.isTest !== undefined && typeof value.isTest !== "boolean") {
+    errors.push({ field: "isTest", message: "Must be a boolean." });
+  }
   if (!validEmail) errors.push({ field: "email", message: "Must be a valid email address." });
   if (errors.length > 0) return { success: false, errors };
   return {
     success: true,
-    data: { guestName, email, phoneNumber, addressId, expiresAt, personalMessage },
+    data: {
+      guestName,
+      email,
+      phoneNumber,
+      addressId,
+      expiresAt,
+      personalMessage,
+      ...(typeof value.isTest === "boolean" && { isTest: value.isTest }),
+    },
   };
 }
 
@@ -90,7 +116,7 @@ export function parseInvitationListQuery(
   }
 
   function parseFilter(
-    field: "addressId" | "status" | "updatedFrom" | "updatedTo",
+    field: "addressId" | "status" | "updatedFrom" | "updatedTo" | "category",
     maximum: number,
   ): string {
     const values: string[] = query.getAll(field);
@@ -108,6 +134,11 @@ export function parseInvitationListQuery(
   );
   const addressId: string = parseFilter("addressId", 128);
   const status: string = parseFilter("status", 40);
+  const category: string = parseFilter("category", 20);
+  const validCategory = invitationCategories.find((item) => item === category);
+  if (category && !validCategory) {
+    errors.push({ field: "category", message: "Must be real, test, voided or all." });
+  }
   const updatedFrom: string = parseFilter("updatedFrom", 10);
   const updatedTo: string = parseFilter("updatedTo", 10);
   const fromDay = parseCalendarDate(updatedFrom);
@@ -132,6 +163,7 @@ export function parseInvitationListQuery(
   const data: InvitationListCriteria = { page, pageSize };
   if (addressId) data.addressId = addressId;
   if (status) data.status = status;
+  if (validCategory) data.category = validCategory;
   if (formatter && (fromDay || toDay)) {
     data.updatedAt = {};
     if (fromDay) data.updatedAt.gte = zonedDayStart(fromDay, formatter);
