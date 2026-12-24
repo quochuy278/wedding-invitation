@@ -170,8 +170,8 @@ test("a separately created guest can receive one invitation per venue", async ()
   const stored = await prisma.user.findUniqueOrThrow({ where: { id: guest.id } });
   assert.equal(stored.password_hash, null);
   await invitationService.create(input);
-  const invitation = await prisma.invitation.findUniqueOrThrow({
-    where: { user_id_address_id: { user_id: guest.id, address_id: input.addressId } },
+  const invitation = await prisma.invitation.findFirstOrThrow({
+    where: { user_id: guest.id, address_id: input.addressId },
   });
   assert.equal(invitation.user_id, guest.id);
   assert.equal(await prisma.user.count({ where: { email: input.email } }), 1);

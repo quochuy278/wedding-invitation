@@ -38,7 +38,7 @@ erDiagram
 ```
 
 - Every invitation must belong to one user and one address.
-- `invitations` has a unique constraint on `(user_id, address_id)`, so a user can have at most one invitation per venue, including soft-deleted invitations.
+- `invitations` has a partial unique index on `(user_id, address_id)` where `voided_at` is null, so a user can have at most one unvoided invitation per venue, including soft-deleted invitations.
 - Many invitations can reference one address. There is no invitation-address join table because each invitation selects only one address.
 - An invitation can have zero or more wishes; every wish must belong to one invitation.
 - The diagram allows a user to exist without an invitation while data is being entered. A foreign key plus a unique constraint cannot ensure that every user always has an invitation.
@@ -159,7 +159,7 @@ A soft delete updates `deleted_at`; it does not delete the record. Therefore, `o
 
 Relationships remain intact when a guest or invitation is soft deleted. There is no requirement to soft delete an invitation when its user is soft deleted or to delete wishes when an invitation is soft deleted, so this plan does not add those rules.
 
-Unique constraints on `(user_id, address_id)` and `code` include soft-deleted records. Soft deleting an invitation does not allow another invitation for the same guest at the same venue or reuse of its code.
+Unique rules on unvoided `(user_id, address_id)` and `code` include soft-deleted records. Soft deleting an invitation does not allow another invitation for the same guest at the same venue or reuse of its code. Voiding it allows a new invitation with a new code.
 
 With the proposed `Restrict` policy, an address still cannot be hard deleted while a soft-deleted invitation references it. A soft-deleted record still exists in the database.
 
@@ -169,7 +169,7 @@ With the proposed `Restrict` policy, an address still cannot be hard deleted whi
 | --- | --- | --- |
 | `id` on all four tables | Primary key | Unique identification |
 | `invitations.code` | Unique | Prevent duplicate invitation codes |
-| `invitations.(user_id, address_id)` | Unique | At most one invitation per guest and venue |
+| `invitations.(user_id, address_id)` | Partial unique (`voided_at IS NULL`) | At most one unvoided invitation per guest and venue |
 | `invitations.address_id` | FK + index | Link to and query by address |
 | `wishes.invitation_id` | FK + index | Link to and query wishes by invitation |
 | `invitations.guest_count` | Proposed nonnegative CHECK when present | Prevent negative counts while allowing `null` |
@@ -236,6 +236,6 @@ Generated codes should be cryptographically difficult to guess if they act as ac
 
 ### 9.6. Limits that fit the current scope
 
-- Unique `(user_id, address_id)` ensures one invitation per guest and venue, including soft-deleted records. To reuse an invitation for that guest at the same venue, restore the existing record.
+- Partial unique `(user_id, address_id)` ensures one unvoided invitation per guest and venue, including soft-deleted records. To reuse a soft-deleted invitation for that guest at the same venue, restore the existing record. After a void, create a new invitation.
 - An address can be hard deleted only when no invitation references it, including soft-deleted invitations. This is an effect of `Restrict`, not a foreign-key defect.
 - An invitation has one venue and one attendee count. The model does not store separate responses for each date or venue because the confirmed scope assigns one address to each invitation.

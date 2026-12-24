@@ -59,7 +59,7 @@ Both migrations are additive. Existing address text, event times, and invitation
 }
 ```
 
-Name, valid email, an existing venue, and a future deadline are required. Phone and personal message are optional. Email is trimmed and lowercased. An existing active guest with the same email and phone can receive an invitation for another venue. Each guest has at most one invitation per venue, including soft-deleted invitations. Reusing a venue for that guest returns 409 with `duplicateInvitation` on `addressId`. Conflicting contacts, administrator accounts and soft-deleted guests return 409 with `contactConflict`.
+Name, valid email, an existing venue, and a future deadline are required. Phone and personal message are optional. Email is trimmed and lowercased. An existing active guest with the same email and phone can receive an invitation for another venue. Each guest has at most one unvoided invitation per venue, including soft-deleted invitations. After an invitation is voided, the guest can receive a new one for that venue. Reusing a venue for that guest returns 409 with `duplicateInvitation` on `addressId`. Conflicting contacts, administrator accounts and soft-deleted guests return 409 with `contactConflict`.
 
 Guest creation and invitation creation share a transaction. The guest has level 1 and no password; the invitation has a generated unique code, `pending` status, and guest count 0 until attendance is recorded. An invalid venue, duplicate contact, or expired deadline leaves no partial guest/invitation. The deadline is independent of the venue event time.
 
