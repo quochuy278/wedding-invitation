@@ -3,6 +3,7 @@
 import type { LucideIcon } from "lucide-react";
 import {
   LayoutDashboardIcon,
+  LinkIcon,
   ListChecksIcon,
   MailPlusIcon,
   MapPinIcon,
@@ -38,6 +39,7 @@ type NavigationLabel =
   | "overview"
   | "createInvitation"
   | "invitations"
+  | "sharedInvitations"
   | "addresses"
   | "scan"
   | "createUser";
@@ -76,6 +78,7 @@ const NAVIGATION_ITEMS: NavigationItem[] = [
     label: "invitations",
   },
   { href: "/dashboard/addresses", icon: MapPinIcon, label: "addresses" },
+  { href: "/dashboard/shared-invitations", icon: LinkIcon, label: "sharedInvitations" },
   { href: "/dashboard/scan", icon: ScanLineIcon, label: "scan" },
   { href: "/dashboard/users/new", icon: UserRoundIcon, label: "createUser" },
 ];
@@ -127,7 +130,9 @@ export function AdminShell({ children, fullName }: AdminShellProps): ReactElemen
   function isNavigationItemActive(item: NavigationItem): boolean {
     const matchesExact = item.href === pathname;
     const nestedAddressPath = `${item.href}/`;
-    const matchesAddressPage = item.label === "addresses" && pathname.startsWith(nestedAddressPath);
+    const matchesAddressPage =
+      (item.label === "addresses" || item.label === "sharedInvitations") &&
+      pathname.startsWith(nestedAddressPath);
     return matchesExact || matchesAddressPage;
   }
   const activeItem: NavigationItem =
