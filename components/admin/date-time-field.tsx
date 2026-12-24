@@ -3,7 +3,7 @@
 import { format } from "date-fns";
 import { CalendarIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { type ReactElement, useEffect, useRef, useState } from "react";
+import { type ReactElement, useEffect, useId, useRef, useState } from "react";
 import { vi } from "react-day-picker/locale";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
@@ -45,8 +45,9 @@ export function AdminDateTimeField({
   const dateInput = useRef<HTMLInputElement>(null);
   const date = parseDisplayDate(dateText);
   const invalid = Boolean(error);
-  const hintId = `${name}-hint`;
-  const errorId = error ? `${name}-error` : undefined;
+  const id: string = useId();
+  const hintId = `${id}-hint`;
+  const errorId = error ? `${id}-error` : undefined;
   const describedBy = [hintId, errorId].filter(Boolean).join(" ");
 
   useEffect(() => {
@@ -61,12 +62,12 @@ export function AdminDateTimeField({
 
   return (
     <Field data-invalid={invalid}>
-      <FieldLabel htmlFor={`${name}-date`}>{label}</FieldLabel>
+      <FieldLabel htmlFor={`${id}-date`}>{label}</FieldLabel>
       <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_5rem_5rem]">
         <div className="flex items-end gap-2">
           <Input
             ref={dateInput}
-            id={`${name}-date`}
+            id={`${id}-date`}
             name={`${name}-date`}
             type="text"
             value={dateText}
@@ -101,11 +102,11 @@ export function AdminDateTimeField({
         </div>
         <div className="grid grid-cols-2 gap-3 sm:contents">
           <div className="space-y-1">
-            <label htmlFor={`${name}-hour`} className="text-xs text-muted-foreground">
+            <label htmlFor={`${id}-hour`} className="text-xs text-muted-foreground">
               {t("hour")}
             </label>
             <NativeSelect
-              id={`${name}-hour`}
+              id={`${id}-hour`}
               name={`${name}-hour`}
               value={hour}
               onChange={(event) => setHour(event.currentTarget.value)}
@@ -126,11 +127,11 @@ export function AdminDateTimeField({
             </NativeSelect>
           </div>
           <div className="space-y-1">
-            <label htmlFor={`${name}-minute`} className="text-xs text-muted-foreground">
+            <label htmlFor={`${id}-minute`} className="text-xs text-muted-foreground">
               {t("minute")}
             </label>
             <NativeSelect
-              id={`${name}-minute`}
+              id={`${id}-minute`}
               name={`${name}-minute`}
               value={minute}
               onChange={(event) => setMinute(event.currentTarget.value)}

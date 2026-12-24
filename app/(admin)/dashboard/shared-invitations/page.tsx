@@ -1,6 +1,5 @@
-import type { ReactElement } from "react";
-import { SharedInvitationList } from "@/components/admin/shared-invitation-list";
+import { redirect } from "next/navigation";
 
-export default function SharedInvitationListPage(): ReactElement {
-  return <SharedInvitationList />;
+export default function SharedInvitationListPage(): never {
+  redirect("/dashboard/invitations");
 }

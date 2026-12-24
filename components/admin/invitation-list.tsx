@@ -43,6 +43,7 @@ import {
   useResendInvitationEmail,
   useUpdateInvitationManagement,
 } from "@/hooks/queries/use-invitations";
+import { useSharedInvitations } from "@/hooks/queries/use-shared-invitations";
 import {
   type InvitationListItemDto,
   type InvitationListParams,
@@ -52,6 +53,7 @@ import { formatLocalDate } from "@/shared/utils/date";
 import { type InvitationFilters, InvitationFiltersDialog } from "./invitation-filters-dialog";
 import { InvitationNoteDialog } from "./invitation-note-dialog";
 import { InvitationWishDialog } from "./invitation-wish-dialog";
+import { SharedInvitationRow } from "./shared-invitation-row";
 
 const pageSizeOptions = [5, 10, invitationPaginationDefaults.pageSize, 50] as const;
 const loadingRowKeys = Array.from({ length: 5 }, (_, index) => `loading-row-${index}`);
@@ -95,6 +97,7 @@ function visiblePageNumbers(page: number, totalPages: number): number[] {
 export function InvitationList(): ReactElement {
   const t = useTranslations("Admin.invitations");
   const wishesT = useTranslations("Admin.wishes");
+  const sharedT = useTranslations("Admin.sharedInvitations");
   const errorT = useTranslations("ApiErrors");
   const paginationT = useTranslations("Ui.pagination");
   const [page, setPage] = useState<number>(invitationPaginationDefaults.page);
@@ -102,7 +105,7 @@ export function InvitationList(): ReactElement {
   const [filters, setFilters] = useState<InvitationFilters>({});
   const [wishDialog, setWishDialog] = useState<WishDialogSelection | null>(null);
   const [noteDialog, setNoteDialog] = useState<NoteDialogSelection | null>(null);
-  const { timeZone, ...listFilters } = filters;
+  const { timeZone, kind, ...listFilters } = filters;
   const queryParams: InvitationListParams = {
     ...listFilters,
     page,
@@ -112,26 +115,44 @@ export function InvitationList(): ReactElement {
     queryParams,
     timeZone,
   );
+  // One shared link per venue, so a single page holds them all.
+  const shared = useSharedInvitations({
+    page: 1,
+    pageSize: invitationPaginationDefaults.maxPageSize,
+    addressId: filters.addressId,
+  });
   const resendEmail = useResendInvitationEmail();
   const management = useUpdateInvitationManagement();
   const hasFilters: boolean = Boolean(
-    filters.addressId ||
+    kind ||
+      filters.addressId ||
       filters.status ||
       timeZone ||
       (filters.category && filters.category !== "real"),
   );
   const emptyMessage: string = hasFilters ? t("emptyFiltered") : t("empty");
   const busy: boolean = isFetching;
+  const sharedOnly: boolean = kind === "shared";
   const currentPage: number = data?.pagination.page ?? page;
   const totalPages: number = data?.pagination.totalPages ?? 1;
   const totalItems: number = data?.pagination.totalItems ?? 0;
   const pageNumbers: number[] = visiblePageNumbers(currentPage, totalPages);
+  const showPagination: boolean = data !== undefined && !sharedOnly;
   const shouldNormalizePage: boolean =
     data !== undefined && !isError && !isFetching && currentPage !== page;
-  const hasData: boolean = data !== undefined;
   const shouldShowError: boolean = isError && error !== null;
   const errorMessage: string = error ? errorT(error.code) : "";
-  const isListEmpty: boolean = data?.items.length === 0;
+  // Shared links have no RSVP status, update date or test/void state to match these filters.
+  const statusFiltered: boolean = Boolean(filters.status || timeZone);
+  const categoryIncludesShared: boolean =
+    !filters.category || filters.category === "real" || filters.category === "all";
+  const showShared: boolean =
+    kind !== "personal" && !statusFiltered && categoryIncludesShared && currentPage === 1;
+  const sharedItems = showShared && !shared.isError ? (shared.data?.items ?? []) : [];
+  const personalItems = sharedOnly ? [] : (data?.items ?? []);
+  const isListPending: boolean = sharedOnly ? shared.isPending : isPending;
+  const isListEmpty: boolean = sharedItems.length === 0 && personalItems.length === 0;
+  const showSharedError: boolean = showShared && shared.isError;
   const previousPage: number = Math.max(1, currentPage - 1);
   const nextPage: number = Math.min(totalPages, currentPage + 1);
   const isPreviousPageDisabled: boolean = busy || currentPage === 1;
@@ -179,6 +200,10 @@ export function InvitationList(): ReactElement {
     setPage(invitationPaginationDefaults.page);
   }
 
+  function handleRetryShared(): void {
+    void shared.refetch();
+  }
+
   function handleRetry(): void {
     void refetch();
   }
@@ -206,6 +231,32 @@ export function InvitationList(): ReactElement {
     return <Badge variant="outline">{statusLabel}</Badge>;
   }
 
+  const summary = isError ? undefined : data?.summary;
+  const summaryValues = summary && {
+    ...summary,
+    totalInvitations: summary.totalInvitations + summary.shared.invitationCount,
+    acceptedGuests: summary.acceptedGuests + summary.shared.guestCount,
+  };
+  const personalHint: string = t("personalHint");
+  // The server leaves shared links out of a status or date filtered summary.
+  const showSplit: boolean = summary !== undefined && !statusFiltered;
+  const summaryHints = {
+    totalInvitations: showSplit
+      ? t("sourceSplit", {
+          personal: summary?.totalInvitations ?? 0,
+          shared: summary?.shared.invitationCount ?? 0,
+        })
+      : personalHint,
+    acceptedInvitations: personalHint,
+    acceptedGuests: showSplit
+      ? t("guestSplit", {
+          personal: summary?.acceptedGuests ?? 0,
+          shared: summary?.shared.guestCount ?? 0,
+        })
+      : personalHint,
+    pendingInvitations: personalHint,
+  };
+
   const summaryCards = [
     { key: "totalInvitations", icon: ListChecksIcon, iconClass: "text-muted-foreground" },
     { key: "acceptedInvitations", icon: CheckCircle2Icon, iconClass: "text-emerald-700" },
@@ -220,11 +271,14 @@ export function InvitationList(): ReactElement {
   }: (typeof summaryCards)[number]): ReactElement {
     const title: string = t(key);
     const iconClassName: string = `size-4 ${iconClass}`;
-    const summaryValue: number | string = isError ? "—" : (data?.summary[key] ?? "—");
+    const summaryValue: number | string = summaryValues?.[key] ?? "—";
     const content: ReactElement = isPending ? (
       <Skeleton className="h-9 w-16" />
     ) : (
-      <p className="text-3xl font-semibold">{summaryValue}</p>
+      <>
+        <p className="text-3xl font-semibold">{summaryValue}</p>
+        <p className="mt-1 text-sm text-muted-foreground">{summaryHints[key]}</p>
+      </>
     );
 
     return (
@@ -462,7 +516,10 @@ export function InvitationList(): ReactElement {
         <CardContent className="space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <InvitationFiltersDialog filters={filters} onApply={handleApplyFilters} />
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <div
+              hidden={sharedOnly}
+              className="flex items-center gap-2 text-sm text-muted-foreground [&[hidden]]:hidden"
+            >
               <label htmlFor="invitation-page-size">{t("rowsPerPage")}</label>
               <NativeSelect
                 id="invitation-page-size"
@@ -477,7 +534,20 @@ export function InvitationList(): ReactElement {
               </NativeSelect>
             </div>
           </div>
-          {shouldShowError ? (
+          {showSharedError && (
+            <div role="alert" className="flex flex-wrap items-center gap-3">
+              <p className="text-sm text-destructive">{sharedT("rowError")}</p>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleRetryShared}
+                disabled={shared.isFetching}
+              >
+                {t("retry")}
+              </Button>
+            </div>
+          )}
+          {shouldShowError && !sharedOnly ? (
             <div role="alert" className="flex flex-col items-center gap-4 py-10 text-center">
               <p className="text-sm text-destructive">{errorMessage}</p>
               <Button onClick={handleRetry} disabled={isFetching} variant="outline">
@@ -502,7 +572,7 @@ export function InvitationList(): ReactElement {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {isPending ? (
+                  {isListPending ? (
                     loadingRowKeys.map((rowKey) => (
                       <TableRow key={rowKey}>
                         {columnKeys.map((columnKey) => (
@@ -522,12 +592,17 @@ export function InvitationList(): ReactElement {
                       </TableCell>
                     </TableRow>
                   ) : (
-                    data?.items.map(renderInvitation)
+                    <>
+                      {sharedItems.map((invitation) => (
+                        <SharedInvitationRow key={invitation.id} invitation={invitation} />
+                      ))}
+                      {personalItems.map(renderInvitation)}
+                    </>
                   )}
                 </TableBody>
               </Table>
 
-              {hasData && (
+              {showPagination && (
                 <div className="flex flex-col items-center justify-between gap-4 border-t pt-5 sm:flex-row">
                   <p className="text-sm text-muted-foreground">{rangeLabel}</p>
                   <Pagination className="mx-0 w-auto">

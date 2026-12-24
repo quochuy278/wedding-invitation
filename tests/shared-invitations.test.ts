@@ -7,10 +7,11 @@ import {
 } from "@/server/features/invitations/shared-invitation.schema";
 import type { ParseResult } from "@/server/shared/validation/schema";
 import { guestResponseLimits } from "@/shared/contracts/guest-response";
-import type {
-  AnonymousResponseInput,
-  SharedInvitationInput,
-  SharedInvitationUpdate,
+import {
+  type AnonymousResponseInput,
+  type SharedInvitationInput,
+  type SharedInvitationUpdate,
+  sharedGuestNameMaxLength,
 } from "@/shared/contracts/shared-invitation";
 import {
   type DateTimeInputDefaults,
@@ -54,7 +55,7 @@ test("anonymous counts use existing PostgreSQL limits and explicit response vers
   const invalidCounts: unknown[] = [undefined, "2", 0, -1, 1.5, Infinity, overflowingCount];
   const invalidVersions: unknown[] = [undefined, "0", -1, 0.1, Infinity, overflowingCount];
   for (const guestCount of validCounts) {
-    const input: AnonymousResponseInput = { guestCount, version: 0 };
+    const input: AnonymousResponseInput = { guestName: null, guestCount, version: 0 };
     const result: ParseResult<AnonymousResponseInput> = parseAnonymousResponseInput(input);
     assert.equal(result.success, true);
   }
@@ -69,6 +70,37 @@ test("anonymous counts use existing PostgreSQL limits and explicit response vers
     const result: ParseResult<AnonymousResponseInput> = parseAnonymousResponseInput({
       guestCount: 1,
       version,
+    });
+    assert.equal(result.success, false);
+  }
+});
+
+test("a shared response name is optional, trimmed and limited in length", (): void => {
+  const longestName: string = "a".repeat(sharedGuestNameMaxLength);
+  const validNames: [unknown, string | null][] = [
+    [undefined, null],
+    [null, null],
+    ["", null],
+    ["   ", null],
+    ["  Cô Lan ", "Cô Lan"],
+    [longestName, longestName],
+  ];
+  for (const [guestName, expected] of validNames) {
+    const result: ParseResult<AnonymousResponseInput> = parseAnonymousResponseInput({
+      guestName,
+      guestCount: 2,
+      version: 0,
+    });
+    assert.deepEqual(result, {
+      success: true,
+      data: { guestName: expected, guestCount: 2, version: 0 },
+    });
+  }
+  for (const guestName of [`${longestName}a`, 5, {}]) {
+    const result: ParseResult<AnonymousResponseInput> = parseAnonymousResponseInput({
+      guestName,
+      guestCount: 2,
+      version: 0,
     });
     assert.equal(result.success, false);
   }

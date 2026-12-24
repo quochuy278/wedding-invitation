@@ -29,6 +29,7 @@ const sharedSelect = {
 } as const satisfies Prisma.InvitationSelect;
 const responseSelect = {
   id: true,
+  guest_name: true,
   guest_count: true,
   version: true,
   created_at: true,
@@ -235,21 +236,27 @@ export const sharedInvitationRepository = {
         );
         const existing: AnonymousResponseRecord | null =
           await transaction.invitationResponse.findUnique({ where, select: responseSelect });
-        const unchangedCount: boolean = existing?.guest_count === input.guestCount;
-        if (existing && unchangedCount) return existing;
+        const unchanged: boolean =
+          existing?.guest_count === input.guestCount && existing.guest_name === input.guestName;
+        if (existing && unchanged) return existing;
         const currentVersion: number = existing?.version ?? 0;
         const staleVersion: boolean = currentVersion !== input.version;
         if (staleVersion) throw new SharedInvitationError("conflict");
         if (existing) {
           return transaction.invitationResponse.update({
             where,
-            data: { guest_count: input.guestCount, version: { increment: 1 } },
+            data: {
+              guest_name: input.guestName,
+              guest_count: input.guestCount,
+              version: { increment: 1 },
+            },
             select: responseSelect,
           });
         }
         const data: Prisma.InvitationResponseUncheckedCreateInput = {
           invitation_id: invitation.id,
           response_key_hash: keyHash,
+          guest_name: input.guestName,
           guest_count: input.guestCount,
         };
         return transaction.invitationResponse.create({ data, select: responseSelect });

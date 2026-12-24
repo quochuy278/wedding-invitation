@@ -33,14 +33,20 @@ export type SharedInvitationListDto = {
   pagination: SharedInvitationPagination;
   summary: SharedInvitationSummary;
 };
+export const sharedGuestNameMaxLength: number = 200;
 export type AnonymousResponseDto = {
   id: string;
+  guestName: string | null;
   guestCount: number;
   version: number;
   createdAt: string;
   updatedAt: string;
 };
-export type AnonymousResponseInput = { guestCount: number; version: number };
+export type AnonymousResponseInput = {
+  guestName: string | null;
+  guestCount: number;
+  version: number;
+};
 export type AnonymousResponseListDto = {
   items: AnonymousResponseDto[];
   pagination: SharedInvitationListDto["pagination"];
