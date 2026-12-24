@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useInvitations } from "@/hooks/queries/use-invitations";
 import { invitationPaginationDefaults } from "@/shared/contracts/invitation";
+import { SharedInvitationOverview } from "./shared-invitation-overview";
 
 const summaryCards = [
   {
@@ -66,6 +67,7 @@ export function DashboardOverviewStats(): ReactElement {
           </Card>
         ))}
       </section>
+      <SharedInvitationOverview />
       {isPending ? (
         <p role="status" className="text-sm text-muted-foreground">
           {t("loading")}
