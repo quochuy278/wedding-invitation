@@ -4,8 +4,12 @@ import { type Invitation, Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/server/db/prisma";
 import { isRecord } from "@/server/shared/validation/schema";
 import { UserLevel } from "@/shared/contracts/auth";
-import type { CreateInvitationInput, InvitationListDto } from "@/shared/contracts/invitation";
-import { now } from "@/shared/utils/date";
+import {
+  type CreateInvitationInput,
+  type InvitationListDto,
+  invitationInputLimits,
+} from "@/shared/contracts/invitation";
+import { dateFromTimestamp, now } from "@/shared/utils/date";
 import { isConfirmedInvitationStatus } from "@/shared/utils/invitation-status";
 import { InvitationCreationError } from "./invitation.errors";
 import type { InvitationListCriteria } from "./invitation.schema";
@@ -112,7 +116,7 @@ function isInvitationCodeConflict(error: Prisma.PrismaClientKnownRequestError): 
   return isRecord(constraint) && constraint.index === "invitations_code_key";
 }
 
-const maximumCreationAttempts = 5;
+const maximumCreationAttempts: number = invitationInputLimits.maximumCreationAttempts;
 
 export const invitationRepository: InvitationRepository = {
   async create(input: CreateInvitationInput): Promise<CreatedInvitationRecord> {
@@ -160,11 +164,12 @@ export const invitationRepository: InvitationRepository = {
           if (reusableGuest && existingContact.invitations.length > 0) {
             throw new InvitationCreationError("duplicateInvitation", ["addressId"]);
           }
+          const expiresAt: Date = dateFromTimestamp(input.expiresAt);
           const data: Prisma.InvitationCreateInput = {
             code: invitationCodeGenerator.generate(),
             status: "pending",
             guest_count: 0,
-            expires_at: new Date(input.expiresAt),
+            expires_at: expiresAt,
             personal_message: input.personalMessage,
             address: { connect: { id: input.addressId } },
             user: reusableGuest
@@ -248,10 +253,11 @@ export const invitationRepository: InvitationRepository = {
   checkIn(invitation) {
     return prisma.$transaction(async (transaction) => {
       // Recheck the signed identity, deadline and eligibility in the write itself.
+      const expiresAt: Date = dateFromTimestamp(invitation.expiresAt);
       const where: Prisma.InvitationWhereInput = {
         ...activeInvitationWhere(invitation.code),
         id: invitation.id,
-        AND: [{ expires_at: new Date(invitation.expiresAt) }],
+        AND: [{ expires_at: expiresAt }],
       };
       const result = await transaction.invitation.updateMany({
         where: { ...where, status: "accepted" },
