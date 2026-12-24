@@ -104,7 +104,7 @@ test("shared public paths include prefetch and write limits do not exhaust read 
     assert.equal(matched, true);
   }
   const headers: Record<string, string> = { "x-shared-test-ip": identity };
-  for (let index: number = 0; index < 60; index++) {
+  for (let index: number = 0; index < 20; index++) {
     const request: NextRequest = new NextRequest(responsePath, { method: "PUT", headers });
     const response: Response = proxy(request);
     assert.notEqual(response.status, 429);

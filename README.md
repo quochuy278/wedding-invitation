@@ -55,12 +55,18 @@ display an error with retry instead of fabricated counts. Creating an invitation
 invalidates the shared cache. The dashboard page and the list API each require an
 active admin session.
 
-Public invitation reads and guest response writes share a 60-request / 60-second burst budget at `proxy.ts`,
+Public invitation reads, personal RSVP and wish submissions share a 60-request / 60-second burst budget at `proxy.ts`,
 before route handling, database lookups or QR rendering. This includes
 `/invitation/:code`, `/ticket/:code`, `/api/invitations/:code`, validation and QR
 downloads, RSVP and wish submissions, including RSC and prefetch requests. Switching paths or codes does not
 renew the budget. Each request counts once; protected admin list/create routes
 remain outside this public lookup guard.
+
+Shared RSVP writes (`PUT /api/shared-invitations/:code/response`) have a separate
+20-attempt/minute/IP budget. The twenty-first attempt starts a fixed 15-minute
+cooldown on that process. Reads and personal/admin endpoints keep their existing
+budgets. See [shared RSVP IP limits](docs/shared-invitation-rate-limit.md) for
+trusted IP configuration, serverless limitations and hosting firewall rollout.
 
 Exhausted budgets return `429 RATE_LIMITED` with `Retry-After`, `Cache-Control:
 no-store` and `Referrer-Policy: no-referrer`. Counters are local to each Proxy
