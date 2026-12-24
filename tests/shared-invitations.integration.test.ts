@@ -3,25 +3,39 @@ import "dotenv/config";
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { PrismaClient } from "@/generated/prisma/client";
+import {
+  type Address,
+  type InvitationResponse,
+  type Prisma,
+  PrismaClient,
+} from "@/generated/prisma/client";
 import { prisma } from "@/server/db/prisma";
+import { SharedInvitationError } from "@/server/features/invitations/invitation.errors";
 import { invitationService } from "@/server/features/invitations/invitation.service";
-import { SharedInvitationError } from "@/server/features/invitations/shared-invitation.repository";
 import { sharedInvitationService } from "@/server/features/invitations/shared-invitation.service";
-import type { SharedInvitationSettingsDto } from "@/shared/contracts/shared-invitation";
+import type { InvitationDto } from "@/shared/contracts/invitation";
+import type {
+  AnonymousResponseDto,
+  AnonymousResponseListDto,
+  SharedInvitationDto,
+  SharedInvitationInput,
+  SharedInvitationListDto,
+  SharedInvitationListItemDto,
+  SharedInvitationSettingsDto,
+} from "@/shared/contracts/shared-invitation";
 import { now } from "@/shared/utils/date";
-import { generateId } from "@/shared/utils/id";
+import { generateAnonymousResponseKey } from "@/shared/utils/id";
 
 const addressIds: string[] = [];
-const firstKey = generateId() + generateId();
-const secondKey = generateId() + generateId();
-const originalUrl = process.env.APP_URL;
+const firstKey: string = generateAnonymousResponseKey();
+const secondKey: string = generateAnonymousResponseKey();
+const originalUrl: string | undefined = process.env.APP_URL;
 let invitation: SharedInvitationSettingsDto;
 
-before(async () => {
+before(async (): Promise<void> => {
   process.env.APP_URL = "https://shared.example.invalid";
-  for (let index = 0; index < 3; index++) {
-    const address = await prisma.address.create({
+  for (let index: number = 0; index < 3; index++) {
+    const address: Address = await prisma.address.create({
       data: {
         name: `Shared fixture ${index}`,
         address_text: "Test only",
@@ -32,7 +46,7 @@ before(async () => {
   }
 });
 
-after(async () => {
+after(async (): Promise<void> => {
   await prisma.invitationResponse.deleteMany({
     where: { invitation: { address_id: { in: addressIds } } },
   });
@@ -43,98 +57,144 @@ after(async () => {
   await prisma.$disconnect();
 });
 
-test("concurrent creation returns one existing invitation without creating users or replacing settings", async () => {
-  const userCount = await prisma.user.count();
-  const input = {
+test("concurrent creation returns one existing invitation without creating users or replacing settings", async (): Promise<void> => {
+  const userCount: number = await prisma.user.count();
+  const input: SharedInvitationInput = {
     addressId: addressIds[0],
     expiresAt: now().add(1, "day").toISOString(),
     personalMessage: "Shared message",
   };
-  const created = await Promise.all(
-    Array.from({ length: 5 }, () => sharedInvitationService.create(input)),
+  const creationRequests: Promise<SharedInvitationSettingsDto>[] = Array.from(
+    { length: 5 },
+    (): Promise<SharedInvitationSettingsDto> => sharedInvitationService.create(input),
   );
+  const created: SharedInvitationSettingsDto[] =
+    await Promise.all<SharedInvitationSettingsDto>(creationRequests);
   invitation = created[0];
-  assert.equal(new Set(created.map((item) => item.id)).size, 1);
-  assert.equal(await prisma.user.count(), userCount);
+  const invitationIds: string[] = created.map(
+    (item: SharedInvitationSettingsDto): string => item.id,
+  );
+  const uniqueInvitations: Set<string> = new Set<string>(invitationIds);
+  assert.equal(uniqueInvitations.size, 1);
+  const currentUserCount: number = await prisma.user.count();
+  assert.equal(currentUserCount, userCount);
   assert.match(invitation.code, /^[A-Z0-9]{6}$/);
   assert.equal(invitation.shareUrl, `https://shared.example.invalid/invite/${invitation.code}`);
-  const repeated = await sharedInvitationService.create({
+  const repeated: SharedInvitationSettingsDto = await sharedInvitationService.create({
     ...input,
     personalMessage: "Replacement",
   });
   assert.equal(repeated.personalMessage, "Shared message");
-  assert.equal(await invitationService.getByCode(invitation.code), null);
-  const publicData = await sharedInvitationService.get(invitation.code);
+  const personalInvitation: InvitationDto | null = await invitationService.getByCode(
+    invitation.code,
+  );
+  assert.equal(personalInvitation, null);
+  const publicData: SharedInvitationDto | null = await sharedInvitationService.get(invitation.code);
   assert.ok(publicData);
   assert.ok(!("shareUrl" in publicData) && !("version" in publicData));
-  assert.deepEqual(await sharedInvitationService.ownResponse(invitation.code, firstKey), null);
-  assert.equal(
-    await prisma.invitationResponse.count({ where: { invitation_id: invitation.id } }),
-    0,
+  const savedResponse: AnonymousResponseDto | null = await sharedInvitationService.ownResponse(
+    invitation.code,
+    firstKey,
   );
+  assert.deepEqual(savedResponse, null);
+  const responseCount: number = await prisma.invitationResponse.count({
+    where: { invitation_id: invitation.id },
+  });
+  assert.equal(responseCount, 0);
 });
 
-test("independent responses, duplicate retries and edits persist replacement totals and protect ownership", async () => {
-  const first = await sharedInvitationService.saveResponse(invitation.code, firstKey, {
-    guestCount: 2,
-    version: 0,
-  });
-  const duplicate = await sharedInvitationService.saveResponse(invitation.code, firstKey, {
-    guestCount: 2,
-    version: 0,
-  });
+test("independent responses, duplicate retries and edits persist replacement totals and protect ownership", async (): Promise<void> => {
+  const first: AnonymousResponseDto = await sharedInvitationService.saveResponse(
+    invitation.code,
+    firstKey,
+    {
+      guestCount: 2,
+      version: 0,
+    },
+  );
+  const duplicate: AnonymousResponseDto = await sharedInvitationService.saveResponse(
+    invitation.code,
+    firstKey,
+    {
+      guestCount: 2,
+      version: 0,
+    },
+  );
   assert.deepEqual(duplicate, first);
   await sharedInvitationService.saveResponse(invitation.code, secondKey, {
     guestCount: 3,
     version: 0,
   });
-  const updated = await sharedInvitationService.saveResponse(invitation.code, firstKey, {
-    guestCount: 4,
-    version: first.version,
-  });
+  const updated: AnonymousResponseDto = await sharedInvitationService.saveResponse(
+    invitation.code,
+    firstKey,
+    {
+      guestCount: 4,
+      version: first.version,
+    },
+  );
   assert.equal(updated.id, first.id);
   assert.equal(updated.version, 2);
-  const page = await sharedInvitationService.responses(invitation.code, { page: 1, pageSize: 1 });
+  const page: AnonymousResponseListDto = await sharedInvitationService.responses(invitation.code, {
+    page: 1,
+    pageSize: 1,
+  });
   assert.equal(page.items.length, 1);
   assert.deepEqual(page.summary, { responseCount: 2, guestCount: 7 });
   assert.equal(page.pagination.totalPages, 2);
-  assert.deepEqual(
-    await sharedInvitationService.ownResponse(invitation.code, generateId() + generateId()),
-    null,
+  const unrelatedKey: string = generateAnonymousResponseKey();
+  const savedResponse: AnonymousResponseDto | null = await sharedInvitationService.ownResponse(
+    invitation.code,
+    unrelatedKey,
   );
-  const stored = await prisma.invitationResponse.findUniqueOrThrow({ where: { id: first.id } });
+  assert.deepEqual(savedResponse, null);
+  const stored: InvitationResponse = await prisma.invitationResponse.findUniqueOrThrow({
+    where: { id: first.id },
+  });
   assert.notEqual(stored.response_key_hash, firstKey);
-  assert.ok(!JSON.stringify(page).includes(stored.response_key_hash));
-  const list = await sharedInvitationService.list({
+  const serializedPage: string = JSON.stringify(page);
+  const hashExposed: boolean = serializedPage.includes(stored.response_key_hash);
+  assert.equal(hashExposed, false);
+  const list: SharedInvitationListDto = await sharedInvitationService.list({
     page: 1,
     pageSize: 20,
     addressId: addressIds[0],
   });
   assert.deepEqual(list.summary, { responseCount: 2, guestCount: 7 });
-  assert.deepEqual(
-    list.items.map((item) => item.guestCount),
-    [7],
+  const guestCounts: number[] = list.items.map(
+    (item: SharedInvitationListItemDto): number => item.guestCount,
   );
+  assert.deepEqual(guestCounts, [7]);
 });
 
-test("conflicting edits cannot overwrite a newer response", async () => {
-  const results = await Promise.allSettled([
+test("conflicting edits cannot overwrite a newer response", async (): Promise<void> => {
+  const results: PromiseSettledResult<AnonymousResponseDto>[] = await Promise.allSettled([
     sharedInvitationService.saveResponse(invitation.code, firstKey, { guestCount: 5, version: 2 }),
     sharedInvitationService.saveResponse(invitation.code, firstKey, { guestCount: 6, version: 2 }),
   ]);
-  assert.equal(results.filter((item) => item.status === "fulfilled").length, 1);
-  const rejected = results.find((item) => item.status === "rejected");
+  assert.equal(
+    results.filter(
+      (item: PromiseSettledResult<AnonymousResponseDto>): boolean => item.status === "fulfilled",
+    ).length,
+    1,
+  );
+  const rejected: PromiseSettledResult<AnonymousResponseDto> | undefined = results.find(
+    (item: PromiseSettledResult<AnonymousResponseDto>): boolean => item.status === "rejected",
+  );
   assert.ok(rejected?.status === "rejected" && rejected.reason instanceof SharedInvitationError);
   assert.equal(rejected.reason.reason, "conflict");
 });
 
-test("settings preserve the URL, reject stale writes and keep closed content and responses readable", async () => {
-  const edited = await sharedInvitationService.update(invitation.code, {
-    action: "edit",
-    version: invitation.version,
-    expiresAt: invitation.expiresAt,
-    personalMessage: "Updated",
-  });
+test("settings preserve the URL, reject stale writes and keep closed content and responses readable", async (): Promise<void> => {
+  const edited: SharedInvitationSettingsDto = await sharedInvitationService.update(
+    invitation.code,
+    {
+      action: "edit",
+      version: invitation.version,
+      expiresAt: invitation.expiresAt,
+      personalMessage: "Updated",
+    },
+  );
   assert.equal(edited.shareUrl, invitation.shareUrl);
   await assert.rejects(
     sharedInvitationService.update(invitation.code, {
@@ -143,13 +203,23 @@ test("settings preserve the URL, reject stale writes and keep closed content and
     }),
     { reason: "conflict" },
   );
-  const closed = await sharedInvitationService.update(invitation.code, {
-    action: "close",
-    version: edited.version,
-  });
+  const closed: SharedInvitationSettingsDto = await sharedInvitationService.update(
+    invitation.code,
+    {
+      action: "close",
+      version: edited.version,
+    },
+  );
   assert.equal(closed.registrationState, "closed");
-  assert.equal((await sharedInvitationService.get(invitation.code))?.personalMessage, "Updated");
-  assert.ok(await sharedInvitationService.ownResponse(invitation.code, firstKey));
+  const publicInvitation: SharedInvitationDto | null = await sharedInvitationService.get(
+    invitation.code,
+  );
+  assert.equal(publicInvitation?.personalMessage, "Updated");
+  const savedResponse: AnonymousResponseDto | null = await sharedInvitationService.ownResponse(
+    invitation.code,
+    firstKey,
+  );
+  assert.ok(savedResponse);
   await assert.rejects(
     sharedInvitationService.saveResponse(invitation.code, secondKey, { guestCount: 8, version: 1 }),
     { reason: "closed" },
@@ -165,24 +235,34 @@ test("settings preserve the URL, reject stale writes and keep closed content and
   );
 });
 
-test("expiry blocks new responses but preserves viewing, and a response key is scoped to its invitation", async () => {
-  const other = await sharedInvitationService.create({
+test("expiry blocks new responses but preserves viewing, and a response key is scoped to its invitation", async (): Promise<void> => {
+  const other: SharedInvitationSettingsDto = await sharedInvitationService.create({
     addressId: addressIds[1],
     expiresAt: now().add(1, "day").toISOString(),
     personalMessage: null,
   });
-  assert.equal(await sharedInvitationService.ownResponse(other.code, firstKey), null);
+  const savedResponse: AnonymousResponseDto | null = await sharedInvitationService.ownResponse(
+    other.code,
+    firstKey,
+  );
+  assert.equal(savedResponse, null);
   await prisma.invitation.update({
     where: { id: other.id },
     data: { expires_at: now().subtract(1, "second").toDate() },
   });
-  assert.equal((await sharedInvitationService.get(other.code))?.registrationState, "expired");
+  const publicInvitation: SharedInvitationDto | null = await sharedInvitationService.get(
+    other.code,
+  );
+  assert.equal(publicInvitation?.registrationState, "expired");
   await assert.rejects(
     sharedInvitationService.saveResponse(other.code, firstKey, { guestCount: 1, version: 0 }),
     { reason: "expired" },
   );
   await prisma.invitation.update({ where: { id: other.id }, data: { deleted_at: now().toDate() } });
-  assert.equal(await sharedInvitationService.get(other.code), null);
+  const publicInvitation2: SharedInvitationDto | null = await sharedInvitationService.get(
+    other.code,
+  );
+  assert.equal(publicInvitation2, null);
   await assert.rejects(sharedInvitationService.ownResponse(other.code, firstKey), {
     reason: "notFound",
   });
@@ -196,47 +276,52 @@ test("expiry blocks new responses but preserves viewing, and a response key is s
   );
 });
 
-test("a response waits for an independent connection closing the invitation and then rejects the write", async () => {
-  const other = await sharedInvitationService.create({
+test("a response waits for an independent connection closing the invitation and then rejects the write", async (): Promise<void> => {
+  const other: SharedInvitationSettingsDto = await sharedInvitationService.create({
     addressId: addressIds[2],
     expiresAt: now().add(1, "day").toISOString(),
     personalMessage: null,
   });
-  const independent = new PrismaClient({
-    adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL, max: 1 }),
-  });
-  let release: () => void = () => {};
-  let locked: () => void = () => {};
-  const releasePromise = new Promise<void>((resolve) => {
+  const adapter: PrismaPg = new PrismaPg({ connectionString: process.env.DATABASE_URL, max: 1 });
+  const independent: PrismaClient = new PrismaClient({ adapter });
+  let release: () => void = (): void => {};
+  let locked: () => void = (): void => {};
+  const releasePromise: Promise<void> = new Promise<void>((resolve: () => void): void => {
     release = resolve;
   });
-  const lockedPromise = new Promise<void>((resolve) => {
+  const lockedPromise: Promise<void> = new Promise<void>((resolve: () => void): void => {
     locked = resolve;
   });
-  const closing = independent.$transaction(async (transaction) => {
-    await transaction.$queryRaw`SELECT id FROM invitations WHERE id = ${other.id} FOR UPDATE`;
-    locked();
-    await releasePromise;
-    await transaction.invitation.update({
-      where: { id: other.id },
-      data: { closed_at: now().toDate() },
-    });
-  });
+  const closing: Promise<void> = independent.$transaction(
+    async (transaction: Prisma.TransactionClient): Promise<void> => {
+      await transaction.$queryRaw`SELECT id FROM invitations WHERE id = ${other.id} FOR UPDATE`;
+      locked();
+      await releasePromise;
+      await transaction.invitation.update({
+        where: { id: other.id },
+        data: { closed_at: now().toDate() },
+      });
+    },
+  );
   try {
     await lockedPromise;
-    const saving = sharedInvitationService.saveResponse(other.code, firstKey, {
-      guestCount: 2,
-      version: 0,
-    });
-    const assertion = assert.rejects(saving, { reason: "closed" });
+    const saving: Promise<AnonymousResponseDto> = sharedInvitationService.saveResponse(
+      other.code,
+      firstKey,
+      {
+        guestCount: 2,
+        version: 0,
+      },
+    );
+    const assertion: Promise<void> = assert.rejects(saving, { reason: "closed" });
     release();
     await closing;
     await assertion;
-    assert.equal(
-      (await sharedInvitationService.responses(other.code, { page: 1, pageSize: 20 })).summary
-        .responseCount,
-      0,
+    const registrations: AnonymousResponseListDto = await sharedInvitationService.responses(
+      other.code,
+      { page: 1, pageSize: 20 },
     );
+    assert.equal(registrations.summary.responseCount, 0);
   } finally {
     release();
     await independent.$disconnect();

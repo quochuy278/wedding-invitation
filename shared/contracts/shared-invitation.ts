@@ -1,8 +1,8 @@
 import type { AddressDto } from "./address";
-import type { CreateInvitationInput, InvitationListParams } from "./invitation";
+import type { CreateInvitationInput, InvitationListDto, InvitationListParams } from "./invitation";
 
-export const anonymousResponseKeyHeader = "X-Invitation-Response-Key";
-export const anonymousResponseKeyPattern = /^[a-z0-9]{48}$/;
+export const anonymousResponseKeyHeader: string = "X-Invitation-Response-Key";
+export const anonymousResponseKeyPattern: RegExp = /^[a-z0-9]{48}$/;
 
 export type SharedInvitationInput = Pick<
   CreateInvitationInput,
@@ -26,9 +26,11 @@ export type SharedInvitationSettingsDto = SharedInvitationDto & {
   shareUrl: string;
 };
 export type SharedInvitationSummary = { responseCount: number; guestCount: number };
+export type SharedInvitationListItemDto = SharedInvitationSettingsDto & SharedInvitationSummary;
+export type SharedInvitationPagination = InvitationListDto["pagination"];
 export type SharedInvitationListDto = {
-  items: Array<SharedInvitationSettingsDto & SharedInvitationSummary>;
-  pagination: { page: number; pageSize: number; totalItems: number; totalPages: number };
+  items: SharedInvitationListItemDto[];
+  pagination: SharedInvitationPagination;
   summary: SharedInvitationSummary;
 };
 export type AnonymousResponseDto = {

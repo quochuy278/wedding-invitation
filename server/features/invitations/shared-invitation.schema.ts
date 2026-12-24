@@ -7,6 +7,7 @@ import {
   type ValidationError,
 } from "@/server/shared/validation/schema";
 import { guestResponseLimits } from "@/shared/contracts/guest-response";
+import { invitationInputLimits } from "@/shared/contracts/invitation";
 import type {
   AnonymousResponseInput,
   SharedInvitationInput,
@@ -14,7 +15,11 @@ import type {
 } from "@/shared/contracts/shared-invitation";
 
 function parseVersion(value: unknown, errors: ValidationError[]): number {
-  const valid =
+  if (typeof value !== "number") {
+    errors.push({ field: "version", message: "Must be a nonnegative integer." });
+    return 0;
+  }
+  const valid: boolean =
     typeof value === "number" &&
     Number.isInteger(value) &&
     value >= 0 &&
@@ -27,9 +32,21 @@ export function parseSharedInvitationInput(value: unknown): ParseResult<SharedIn
   if (!isRecord(value))
     return { success: false, errors: [{ field: "body", message: "Must be an object." }] };
   const errors: ValidationError[] = [];
-  const addressId = textField(value, "addressId", errors, 128);
-  const expiresAt = timestampField(value, "expiresAt", errors);
-  const personalMessage = textField(value, "personalMessage", errors, 2000, false) || null;
+  const addressId: string = textField(
+    value,
+    "addressId",
+    errors,
+    invitationInputLimits.addressIdLength,
+  );
+  const expiresAt: string = timestampField(value, "expiresAt", errors);
+  const personalMessageText: string = textField(
+    value,
+    "personalMessage",
+    errors,
+    invitationInputLimits.personalMessageLength,
+    false,
+  );
+  const personalMessage: string | null = personalMessageText || null;
   return errors.length
     ? { success: false, errors }
     : { success: true, data: { addressId, expiresAt, personalMessage } };
@@ -39,14 +56,21 @@ export function parseSharedInvitationUpdate(value: unknown): ParseResult<SharedI
   if (!isRecord(value))
     return { success: false, errors: [{ field: "body", message: "Must be an object." }] };
   const errors: ValidationError[] = [];
-  const version = parseVersion(value.version, errors);
+  const version: number = parseVersion(value.version, errors);
   if (value.action === "close")
     return errors.length
       ? { success: false, errors }
       : { success: true, data: { action: "close", version } };
   if (value.action !== "edit") errors.push({ field: "action", message: "Must be edit or close." });
-  const expiresAt = timestampField(value, "expiresAt", errors);
-  const personalMessage = textField(value, "personalMessage", errors, 2000, false) || null;
+  const expiresAt: string = timestampField(value, "expiresAt", errors);
+  const personalMessageText: string = textField(
+    value,
+    "personalMessage",
+    errors,
+    invitationInputLimits.personalMessageLength,
+    false,
+  );
+  const personalMessage: string | null = personalMessageText || null;
   return errors.length
     ? { success: false, errors }
     : { success: true, data: { action: "edit", version, expiresAt, personalMessage } };
@@ -56,9 +80,10 @@ export function parseAnonymousResponseInput(value: unknown): ParseResult<Anonymo
   if (!isRecord(value))
     return { success: false, errors: [{ field: "body", message: "Must be an object." }] };
   const errors: ValidationError[] = [];
-  const version = parseVersion(value.version, errors);
-  const guestCount = value.guestCount;
-  const valid =
+  const version: number = parseVersion(value.version, errors);
+  const rawGuestCount: unknown = value.guestCount;
+  const guestCount: number = typeof rawGuestCount === "number" ? rawGuestCount : Number.NaN;
+  const valid: boolean =
     typeof guestCount === "number" &&
     Number.isInteger(guestCount) &&
     guestCount >= 1 &&
