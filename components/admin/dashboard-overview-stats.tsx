@@ -8,7 +8,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useInvitations } from "@/hooks/queries/use-invitations";
 import { invitationPaginationDefaults } from "@/shared/contracts/invitation";
-import { SharedInvitationOverview } from "./shared-invitation-overview";
 
 const summaryCards = [
   {
@@ -34,6 +33,22 @@ export function DashboardOverviewStats(): ReactElement {
     pageSize: invitationPaginationDefaults.pageSize,
   });
   const summary = isError ? undefined : data?.summary;
+  const values = summary && {
+    totalInvitations: summary.totalInvitations + summary.shared.invitationCount,
+    acceptedInvitations: summary.acceptedInvitations,
+    acceptedGuests: summary.acceptedGuests + summary.shared.guestCount,
+  };
+  const hintValues = {
+    totalHint: {
+      personal: summary?.totalInvitations ?? 0,
+      shared: summary?.shared.invitationCount ?? 0,
+    },
+    acceptedHint: { count: summary?.pendingInvitations ?? 0 },
+    guestHint: {
+      personal: summary?.acceptedGuests ?? 0,
+      shared: summary?.shared.guestCount ?? 0,
+    },
+  };
 
   function handleRetry(): void {
     void refetch();
@@ -52,22 +67,19 @@ export function DashboardOverviewStats(): ReactElement {
               {isPending ? (
                 <Skeleton className="h-9 w-16" />
               ) : (
-                <p className="text-3xl font-semibold">{summary?.[key] ?? "—"}</p>
+                <p className="text-3xl font-semibold">{values?.[key] ?? "—"}</p>
               )}
-              {hint === "acceptedHint" && !summary ? (
+              {!summary ? (
                 isPending ? (
                   <Skeleton className="mt-1 h-4 w-40" />
                 ) : null
               ) : (
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {t(hint, { count: summary?.pendingInvitations ?? 0 })}
-                </p>
+                <p className="mt-1 text-xs text-muted-foreground">{t(hint, hintValues[hint])}</p>
               )}
             </CardContent>
           </Card>
         ))}
       </section>
-      <SharedInvitationOverview />
       {isPending ? (
         <p role="status" className="text-sm text-muted-foreground">
           {t("loading")}

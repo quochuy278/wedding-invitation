@@ -90,7 +90,7 @@ export function SharedInvitationDetail({ code }: SharedInvitationDetailProps): R
         <Button variant="outline" onClick={handleRetry}>
           {retryLabel}
         </Button>
-        <Link href="/dashboard/shared-invitations" className="ml-4 underline">
+        <Link href="/dashboard/invitations" className="ml-4 underline">
           {backLabel}
         </Link>
       </div>
@@ -98,7 +98,7 @@ export function SharedInvitationDetail({ code }: SharedInvitationDetailProps): R
 
   return (
     <main className="mx-auto w-full max-w-5xl space-y-6">
-      <Link href="/dashboard/shared-invitations" className="text-sm underline">
+      <Link href="/dashboard/invitations" className="text-sm underline">
         {backLabel}
       </Link>
       <div className="flex flex-wrap items-center justify-between gap-4">

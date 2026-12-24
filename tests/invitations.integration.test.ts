@@ -114,6 +114,8 @@ after(async () => {
   }
 });
 
+const noShared = { invitationCount: 0, responseCount: 0, guestCount: 0 };
+
 test("empty invitation lists have a valid first page and zero summary", (context) => {
   if (baseline.pagination.totalItems !== 0) {
     context.skip("Requires an empty test database; existing invitations are preserved.");
@@ -127,6 +129,7 @@ test("empty invitation lists have a valid first page and zero summary", (context
       acceptedInvitations: 0,
       acceptedGuests: 0,
       pendingInvitations: 0,
+      shared: noShared,
     },
   });
 });
@@ -152,6 +155,7 @@ test("list pagination uses stable order, global summary and excludes deleted rec
     acceptedInvitations: baseline.summary.acceptedInvitations + 2,
     acceptedGuests: baseline.summary.acceptedGuests + 5,
     pendingInvitations: baseline.summary.pendingInvitations + 2,
+    shared: baseline.summary.shared,
   };
   assert.deepEqual(first.summary, expectedSummary);
   assert.deepEqual(second.summary, expectedSummary);
@@ -197,6 +201,7 @@ test("filtering by venue applies before pagination and scopes the summary", asyn
     acceptedInvitations: 1,
     acceptedGuests: 2,
     pendingInvitations: 0,
+    shared: noShared,
   });
   assert.equal(result.items[0].id, invitations[0].id);
   assert.deepEqual(result.items[0].address, {
@@ -231,6 +236,7 @@ test("status, venue and local date filters combine before pagination and summary
     acceptedInvitations: 0,
     acceptedGuests: 0,
     pendingInvitations: 1,
+    shared: noShared,
   });
   assert.equal(result.items[0].id, invitations[4].id);
 });

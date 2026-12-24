@@ -1,8 +1,10 @@
 **Shared invitations**
 
-Open **Thiệp mời chung** in the admin sidebar. Create an invitation by selecting
-an existing event, a registration deadline in the event's time zone, and an
-optional message. Recreating the same event invitation returns its stable link.
+Open **Tạo thiệp mời** in the admin sidebar and choose the **Thiệp chung** tab.
+Shared links are listed above the personal invitations in **Danh sách thiệp mời**;
+the filter shows personal, shared or both. Create an invitation by selecting an
+existing event, a registration deadline in the event's time zone, and an optional
+message. Recreating the same event invitation returns its stable link.
 No user/contact/email record is created.
 
 The detail screen provides preview, copy link and copy invitation text. Send the
@@ -21,9 +23,11 @@ devices, cleared storage, private browsing and in-app browsers may register agai
 Shared devices should register the whole party together. These counts do not
 identify unique people, reconcile named guests, or measure actual arrivals.
 
-Admins can read paginated response references, counts and timestamps. Dashboard
-figures for named invitations keep their original meaning; shared registration
-figures appear separately. Refresh the list/detail for updates from other devices.
+Admins can read paginated response references, counts and timestamps. Dashboard and
+list totals add personal and shared invitations and guests, and always show the split. A guest
+who confirms through both is counted twice. Shared links have no RSVP status, so a
+status or date filter leaves them out of the list and its totals. Refresh the list/detail for updates from
+other devices.
 
 Manual close requires confirmation. Closing or reaching the deadline preserves
 event viewing and saved response reads but blocks both new and edited responses.

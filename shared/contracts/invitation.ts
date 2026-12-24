@@ -100,6 +100,8 @@ export type InvitationListDto = {
     acceptedInvitations: number;
     acceptedGuests: number;
     pendingInvitations: number;
+    // Shared links have no RSVP status, so a status or date filter leaves them out.
+    shared: { invitationCount: number; responseCount: number; guestCount: number };
   };
 };
 

@@ -32,7 +32,9 @@ type FilterValues = Pick<
   "addressId" | "status" | "updatedFrom" | "updatedTo" | "category"
 >;
 
-export type InvitationFilters = FilterValues & { timeZone?: string };
+export type InvitationKindFilter = "personal" | "shared";
+
+export type InvitationFilters = FilterValues & { timeZone?: string; kind?: InvitationKindFilter };
 
 type InvitationFiltersDialogProps = {
   filters: InvitationFilters;
@@ -41,7 +43,7 @@ type InvitationFiltersDialogProps = {
 
 type DateError = "invalidFilterDate" | "invalidDateRange";
 
-const defaultOpenSections = ["address"];
+const defaultOpenSections = ["kind", "address"];
 const dateFields = ["updatedFrom", "updatedTo"] as const;
 
 export function InvitationFiltersDialog({
@@ -50,13 +52,16 @@ export function InvitationFiltersDialog({
 }: InvitationFiltersDialogProps): ReactElement {
   const t = useTranslations("Admin.invitations");
   const [open, setOpen] = useState<boolean>(false);
-  const [draft, setDraft] = useState<FilterValues>({});
+  const [draft, setDraft] = useState<Omit<InvitationFilters, "timeZone">>({});
   const [openSections, setOpenSections] = useState<string[]>(defaultOpenSections);
   const [dateError, setDateError] = useState<DateError>();
   const addresses = useAddresses(open);
   const addressOptions = addresses.data?.items ?? [];
   const allAddressesLabel: string = addresses.isPending ? t("loadingAddresses") : t("allAddresses");
+  // Shared links have no RSVP status, update date or test/void state to filter by.
+  const sharedOnly: boolean = draft.kind === "shared";
   const activeCount: number = [
+    filters.kind,
     filters.addressId,
     filters.status,
     filters.category && filters.category !== "real",
@@ -72,15 +77,15 @@ export function InvitationFiltersDialog({
 
   function handleOpenChange(nextOpen: boolean): void {
     if (nextOpen) {
-      const { addressId, status, updatedFrom, updatedTo, category } = filters;
-      setDraft({ addressId, status, updatedFrom, updatedTo, category });
+      const { addressId, status, updatedFrom, updatedTo, category, kind } = filters;
+      setDraft({ addressId, status, updatedFrom, updatedTo, category, kind });
       setOpenSections(defaultOpenSections);
       setDateError(undefined);
     }
     setOpen(nextOpen);
   }
 
-  function changeFilter(field: keyof FilterValues, value: string): void {
+  function changeFilter(field: keyof typeof draft, value: string): void {
     setDraft((previous) => ({ ...previous, [field]: value || undefined }));
     if (field === "updatedFrom" || field === "updatedTo") setDateError(undefined);
   }
@@ -96,6 +101,11 @@ export function InvitationFiltersDialog({
 
   function handleApply(event: SubmitEvent<HTMLFormElement>): void {
     event.preventDefault();
+    if (sharedOnly) {
+      onApply({ kind: draft.kind, addressId: draft.addressId });
+      setOpen(false);
+      return;
+    }
     const { updatedFrom, updatedTo } = draft;
     const invalidDate: boolean = Boolean(
       (updatedFrom && !parseCalendarDate(updatedFrom)) ||
@@ -130,7 +140,22 @@ export function InvitationFiltersDialog({
         </DialogHeader>
         <form className="space-y-4" onSubmit={handleApply}>
           <Accordion value={openSections} onValueChange={setOpenSections}>
-            <AccordionItem value="category">
+            <AccordionItem value="kind">
+              <AccordionTrigger>{t("kind")}</AccordionTrigger>
+              <AccordionContent>
+                <NativeSelect
+                  aria-label={t("kind")}
+                  value={draft.kind ?? ""}
+                  onChange={(event) => changeFilter("kind", event.currentTarget.value)}
+                  className="w-full"
+                >
+                  <NativeSelectOption value="">{t("allKinds")}</NativeSelectOption>
+                  <NativeSelectOption value="personal">{t("personalOnly")}</NativeSelectOption>
+                  <NativeSelectOption value="shared">{t("sharedOnly")}</NativeSelectOption>
+                </NativeSelect>
+              </AccordionContent>
+            </AccordionItem>
+            <AccordionItem value="category" hidden={sharedOnly}>
               <AccordionTrigger>{t("management.category")}</AccordionTrigger>
               <AccordionContent>
                 <NativeSelect
@@ -181,7 +206,7 @@ export function InvitationFiltersDialog({
                 )}
               </AccordionContent>
             </AccordionItem>
-            <AccordionItem value="status">
+            <AccordionItem value="status" hidden={sharedOnly}>
               <AccordionTrigger>{t("status")}</AccordionTrigger>
               <AccordionContent>
                 <NativeSelect
@@ -199,7 +224,7 @@ export function InvitationFiltersDialog({
                 </NativeSelect>
               </AccordionContent>
             </AccordionItem>
-            <AccordionItem value="updatedAt">
+            <AccordionItem value="updatedAt" hidden={sharedOnly}>
               <AccordionTrigger>{t("updatedAt")}</AccordionTrigger>
               <AccordionContent className="space-y-3">
                 {dateFields.map((field) => (

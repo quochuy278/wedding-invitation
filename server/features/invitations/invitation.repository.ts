@@ -213,6 +213,9 @@ export const invitationRepository: InvitationRepository = {
     if (params.status) where.status = params.status;
     if (params.updatedAt) where.updated_at = params.updatedAt;
     const summaryWhere: Prisma.InvitationWhereInput = { ...where, is_test: false, voided_at: null };
+    const sharedWhere: Prisma.InvitationWhereInput = { type: "SHARED", deleted_at: null };
+    if (params.addressId) sharedWhere.address_id = params.addressId;
+    const includesShared: boolean = !params.status && !params.updatedAt;
     const category = params.category ?? "real";
     if (category === "real" || category === "test") {
       where.is_test = category === "test";
@@ -228,6 +231,16 @@ export const invitationRepository: InvitationRepository = {
           _count: { _all: true },
           _sum: { guest_count: true },
         });
+        const sharedInvitationCount: number = includesShared
+          ? await transaction.invitation.count({ where: sharedWhere })
+          : 0;
+        const sharedResponses = includesShared
+          ? await transaction.invitationResponse.aggregate({
+              where: { invitation: sharedWhere },
+              _count: { _all: true },
+              _sum: { guest_count: true },
+            })
+          : null;
         const totalItems: number = await transaction.invitation.count({ where });
         const totalPages: number = Math.max(1, Math.ceil(totalItems / params.pageSize));
         const page: number = Math.min(params.page, totalPages);
@@ -251,6 +264,11 @@ export const invitationRepository: InvitationRepository = {
               0,
             ),
             pendingInvitations: pending?._count._all ?? 0,
+            shared: {
+              invitationCount: sharedInvitationCount,
+              responseCount: sharedResponses?._count._all ?? 0,
+              guestCount: sharedResponses?._sum.guest_count ?? 0,
+            },
           },
         };
       },

@@ -13,7 +13,7 @@ import { prisma } from "@/server/db/prisma";
 import { SharedInvitationError } from "@/server/features/invitations/invitation.errors";
 import { invitationService } from "@/server/features/invitations/invitation.service";
 import { sharedInvitationService } from "@/server/features/invitations/shared-invitation.service";
-import type { InvitationDto } from "@/shared/contracts/invitation";
+import type { InvitationDto, InvitationListDto } from "@/shared/contracts/invitation";
 import type {
   AnonymousResponseDto,
   AnonymousResponseListDto,
@@ -165,6 +165,38 @@ test("independent responses, duplicate retries and edits persist replacement tot
     (item: SharedInvitationListItemDto): number => item.guestCount,
   );
   assert.deepEqual(guestCounts, [7]);
+});
+
+test("the invitation list reports shared guests separately, by venue and only without a status filter", async (): Promise<void> => {
+  const venue: InvitationListDto = await invitationService.list({
+    page: 1,
+    pageSize: 20,
+    addressId: addressIds[0],
+  });
+  assert.equal(venue.items.length, 0);
+  assert.equal(venue.summary.acceptedGuests, 0);
+  assert.deepEqual(venue.summary.shared, { invitationCount: 1, responseCount: 2, guestCount: 7 });
+  const otherVenue: InvitationListDto = await invitationService.list({
+    page: 1,
+    pageSize: 20,
+    addressId: addressIds[1],
+  });
+  assert.deepEqual(otherVenue.summary.shared, {
+    invitationCount: 0,
+    responseCount: 0,
+    guestCount: 0,
+  });
+  const accepted: InvitationListDto = await invitationService.list({
+    page: 1,
+    pageSize: 20,
+    addressId: addressIds[0],
+    status: "accepted",
+  });
+  assert.deepEqual(accepted.summary.shared, {
+    invitationCount: 0,
+    responseCount: 0,
+    guestCount: 0,
+  });
 });
 
 test("conflicting edits cannot overwrite a newer response", async (): Promise<void> => {
