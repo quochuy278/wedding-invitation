@@ -27,19 +27,11 @@ type SharedInvitationResponsesProps = { code: string; timeZone: string };
 type SharedResponseRowProps = { response: AnonymousResponseDto; timeZone: string };
 
 function SharedResponseRow({ response, timeZone }: SharedResponseRowProps): ReactElement {
-  const t: ReturnType<typeof useTranslations> = useTranslations("Admin.sharedInvitations");
-  const unnamedLabel: string = t("unnamed");
   const createdAt: string = formatLocalDateTime(response.createdAt, timeZone);
   const updatedAt: string = formatLocalDateTime(response.updatedAt, timeZone);
   return (
     <TableRow>
-      <TableCell className="min-w-44 max-w-64 whitespace-normal wrap-anywhere">
-        {response.guestName ? (
-          <span className="font-medium">{response.guestName}</span>
-        ) : (
-          <span className="text-muted-foreground">{unnamedLabel}</span>
-        )}
-      </TableCell>
+      <TableCell className="font-mono text-xs">{response.id}</TableCell>
       <TableCell>{response.guestCount}</TableCell>
       <TableCell>{createdAt}</TableCell>
       <TableCell>{updatedAt}</TableCell>
@@ -68,7 +60,7 @@ export function SharedInvitationResponses({
   const title: string = t("registrations");
   const anonymousHint: string = t("anonymousHint");
   const refreshLabel: string = t("refresh");
-  const guestNameLabel: string = t("guestName");
+  const referenceLabel: string = t("reference");
   const guestsLabel: string = t("guests");
   const createdLabel: string = t("createdAt");
   const updatedLabel: string = t("updatedAt");
@@ -111,7 +103,7 @@ export function SharedInvitationResponses({
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>{guestNameLabel}</TableHead>
+                    <TableHead>{referenceLabel}</TableHead>
                     <TableHead>{guestsLabel}</TableHead>
                     <TableHead>{createdLabel}</TableHead>
                     <TableHead>{updatedLabel}</TableHead>

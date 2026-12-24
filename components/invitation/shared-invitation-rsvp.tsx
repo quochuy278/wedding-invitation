@@ -12,17 +12,13 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   type AnonymousInvitationRsvp,
   useAnonymousInvitationRsvp,
 } from "@/hooks/use-anonymous-invitation-rsvp";
 import { apiErrorDetailMessage } from "@/lib/api/error-resolver";
 import { guestResponseLimits } from "@/shared/contracts/guest-response";
-import {
-  type SharedInvitationDto,
-  sharedGuestNameMaxLength,
-} from "@/shared/contracts/shared-invitation";
+import type { SharedInvitationDto } from "@/shared/contracts/shared-invitation";
 import { InvitationButton } from "./invitation-button";
 
 type SharedInvitationRsvpProps = { invitation: SharedInvitationDto };
@@ -33,8 +29,6 @@ export function SharedInvitationRsvp({ invitation }: SharedInvitationRsvpProps):
   const id: string = useId();
   const rsvp: AnonymousInvitationRsvp = useAnonymousInvitationRsvp(invitation);
 
-  const nameId: string = `${id}-name`;
-  const nameHintId: string = `${id}-name-hint`;
   const countId: string = `${id}-count`;
   const hintId: string = `${id}-hint`;
   const showCloseButton: boolean = !rsvp.busy;
@@ -44,24 +38,13 @@ export function SharedInvitationRsvp({ invitation }: SharedInvitationRsvpProps):
   const triggerLabel: string = t(triggerKey);
   const confirmLabel: string = t("confirm");
   const description: string = t("description");
-  const modeLabel: string = t("modeLabel");
-  const namedLabel: string = t("named");
-  const countOnlyLabel: string = t("countOnly");
-  const countOnlyHint: string = t("countOnlyHint");
-  const nameLabel: string = t("nameLabel");
-  const nameHint: string = t("nameHint");
-  const namePlaceholder: string = t("namePlaceholder");
   const countLabel: string = t("countLabel");
   const countHint: string = t("countHint");
   const storageError: string = t("storageFailed");
   const cancelLabel: string = t("cancel");
   const submitKey: string = rsvp.busy ? "saving" : "submit";
   const submitLabel: string = t(submitKey);
-  const savedLabel: string = rsvp.guestCount
-    ? rsvp.guestName
-      ? t("savedNamed", { name: rsvp.guestName, count: rsvp.guestCount })
-      : t("saved", { count: rsvp.guestCount })
-    : "";
+  const savedLabel: string = rsvp.guestCount ? t("saved", { count: rsvp.guestCount }) : "";
   const closedLabel: string = t("closed");
   const browserHint: string = t("browserHint");
   const retryLabel: string = t("retry");
@@ -88,63 +71,27 @@ export function SharedInvitationRsvp({ invitation }: SharedInvitationRsvpProps):
             <DialogDescription>{description}</DialogDescription>
           </DialogHeader>
           <form onSubmit={rsvp.handleSubmit} className="space-y-5" aria-busy={rsvp.busy}>
-            <Tabs value={rsvp.mode} onValueChange={rsvp.handleModeChange} className="gap-5">
-              <TabsList aria-label={modeLabel} className="h-12! w-full">
-                <TabsTrigger value="named" disabled={rsvp.inputDisabled} className="text-base">
-                  {namedLabel}
-                </TabsTrigger>
-                <TabsTrigger value="countOnly" disabled={rsvp.inputDisabled} className="text-base">
-                  {countOnlyLabel}
-                </TabsTrigger>
-              </TabsList>
-              <TabsContent value="named" className="space-y-2">
-                <label htmlFor={nameId} className="block text-base font-medium">
-                  {nameLabel}
-                </label>
-                <Input
-                  id={nameId}
-                  name="guestName"
-                  autoComplete="name"
-                  required
-                  maxLength={sharedGuestNameMaxLength}
-                  placeholder={namePlaceholder}
-                  value={rsvp.name}
-                  onChange={rsvp.handleNameChange}
-                  disabled={rsvp.inputDisabled}
-                  aria-describedby={nameHintId}
-                  className="h-12 text-lg"
-                />
-                <p id={nameHintId} className="text-base text-muted-foreground">
-                  {nameHint}
-                </p>
-              </TabsContent>
-              <TabsContent value="countOnly">
-                <p className="text-base text-muted-foreground">{countOnlyHint}</p>
-              </TabsContent>
-            </Tabs>
-            <div className="space-y-2">
-              <label htmlFor={countId} className="block text-base font-medium">
-                {countLabel}
-              </label>
-              <Input
-                id={countId}
-                name="guestCount"
-                type="number"
-                min={1}
-                max={guestResponseLimits.maxGuestCount}
-                step={1}
-                required
-                value={rsvp.count}
-                onChange={rsvp.handleCountChange}
-                disabled={rsvp.inputDisabled}
-                aria-invalid={rsvp.invalidCount}
-                aria-describedby={hintId}
-                className="h-12 text-lg"
-              />
-              <p id={hintId} className="text-base text-muted-foreground">
-                {countHint}
-              </p>
-            </div>
+            <label htmlFor={countId} className="block text-base font-medium">
+              {countLabel}
+            </label>
+            <Input
+              id={countId}
+              name="guestCount"
+              type="number"
+              min={1}
+              max={guestResponseLimits.maxGuestCount}
+              step={1}
+              required
+              value={rsvp.count}
+              onChange={rsvp.handleCountChange}
+              disabled={rsvp.inputDisabled}
+              aria-invalid={rsvp.invalidCount}
+              aria-describedby={hintId}
+              className="h-12 text-lg"
+            />
+            <p id={hintId} className="text-sm text-muted-foreground">
+              {countHint}
+            </p>
             {errorMessage && (
               <p role="alert" className="text-sm text-destructive">
                 {errorMessage}

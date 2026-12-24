@@ -20,13 +20,9 @@ import {
 } from "@/shared/contracts/shared-invitation";
 
 type AnonymousRsvpNotice = "conflict" | "storageChanged" | null;
-export type AnonymousRsvpMode = "named" | "countOnly";
 export type AnonymousInvitationRsvp = {
   open: boolean;
-  mode: AnonymousRsvpMode;
-  name: string;
   count: string;
-  guestName: string | null;
   guestCount: number | null;
   busy: boolean;
   loading: boolean;
@@ -36,8 +32,6 @@ export type AnonymousInvitationRsvp = {
   inputDisabled: boolean;
   submitDisabled: boolean;
   invalidCount: boolean;
-  handleModeChange: (mode: AnonymousRsvpMode) => void;
-  handleNameChange: (event: ChangeEvent<HTMLInputElement>) => void;
   notice: AnonymousRsvpNotice;
   queryError: ResolvedApiError | null;
   saveError: ResolvedApiError | null;
@@ -56,8 +50,6 @@ export function useAnonymousInvitationRsvp(
   const [responseKey, setResponseKey] = useState<string>("");
   const [storageFailed, setStorageFailed] = useState<boolean>(false);
   const [open, setOpen] = useState<boolean>(false);
-  const [mode, setMode] = useState<AnonymousRsvpMode>("named");
-  const [name, setName] = useState<string>("");
   const [count, setCount] = useState<string>("1");
   const [version, setVersion] = useState<number>(0);
   const [notice, setNotice] = useState<AnonymousRsvpNotice>(null);
@@ -80,13 +72,9 @@ export function useAnonymousInvitationRsvp(
     !Number.isInteger(countNumber) ||
     countNumber < 1 ||
     countNumber > guestResponseLimits.maxGuestCount;
-  const trimmedName: string = name.trim();
-  const missingName: boolean = mode === "named" && !trimmedName;
   const storageChanged: boolean = notice === "storageChanged";
-  const submitDisabled: boolean =
-    busy || triggerDisabled || missingName || invalidCount || storageChanged;
+  const submitDisabled: boolean = busy || triggerDisabled || invalidCount || storageChanged;
   const inputDisabled: boolean = busy || closed;
-  const guestName: string | null = response.data?.guestName ?? null;
   const guestCount: number | null = response.data?.guestCount ?? null;
   const queryError: ResolvedApiError | null = response.isError ? response.error : null;
   const saveError: ResolvedApiError | null = mutation.error;
@@ -131,32 +119,20 @@ export function useAnonymousInvitationRsvp(
     return cleanup;
   }, [invitation.id]);
 
-  function fillForm(saved: AnonymousResponseDto | null | undefined): void {
-    const savedCount: number = saved?.guestCount ?? 1;
-    const savedCountInput: string = String(savedCount);
-    const savedWithoutName: boolean = Boolean(saved) && !saved?.guestName;
-    setMode(savedWithoutName ? "countOnly" : "named");
-    setName(saved?.guestName ?? "");
-    setCount(savedCountInput);
-    setVersion(saved?.version ?? 0);
-  }
-
   function handleOpenChange(next: boolean): void {
     if (busy) return;
     if (next) {
+      const savedCount: number = response.data?.guestCount ?? 1;
+      const savedCountInput: string = String(savedCount);
+      const savedVersion: number = response.data?.version ?? 0;
       mutation.reset();
       setNotice(null);
-      fillForm(response.data);
+      setCount(savedCountInput);
+      setVersion(savedVersion);
     }
     setOpen(next);
   }
 
-  function handleModeChange(next: AnonymousRsvpMode): void {
-    setMode(next);
-  }
-  function handleNameChange(event: ChangeEvent<HTMLInputElement>): void {
-    setName(event.currentTarget.value);
-  }
   function handleCountChange(event: ChangeEvent<HTMLInputElement>): void {
     setCount(event.currentTarget.value);
   }
@@ -177,7 +153,11 @@ export function useAnonymousInvitationRsvp(
     if (reason !== "conflict") return;
     const latest: QueryObserverResult<AnonymousResponseDto | null, ResolvedApiError> =
       await response.refetch();
-    if (latest.data) fillForm(latest.data);
+    if (latest.data) {
+      const savedCount: string = String(latest.data.guestCount);
+      setCount(savedCount);
+      setVersion(latest.data.version);
+    }
     setNotice("conflict");
   }
 
@@ -201,20 +181,13 @@ export function useAnonymousInvitationRsvp(
       setStorageFailed(true);
       return;
     }
-    const input: AnonymousResponseInput = {
-      guestName: mode === "named" ? trimmedName : null,
-      guestCount: countNumber,
-      version,
-    };
+    const input: AnonymousResponseInput = { guestCount: countNumber, version };
     mutation.mutate(input, { onSuccess: handleSaved, onError: handleSaveError });
   }
 
   return {
     open,
-    mode,
-    name,
     count,
-    guestName,
     guestCount,
     busy,
     loading,
@@ -224,8 +197,6 @@ export function useAnonymousInvitationRsvp(
     inputDisabled,
     submitDisabled,
     invalidCount,
-    handleModeChange,
-    handleNameChange,
     notice,
     queryError,
     saveError,

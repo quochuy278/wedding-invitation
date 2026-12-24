@@ -8,11 +8,10 @@ import {
 } from "@/server/shared/validation/schema";
 import { guestResponseLimits } from "@/shared/contracts/guest-response";
 import { invitationInputLimits } from "@/shared/contracts/invitation";
-import {
-  type AnonymousResponseInput,
-  type SharedInvitationInput,
-  type SharedInvitationUpdate,
-  sharedGuestNameMaxLength,
+import type {
+  AnonymousResponseInput,
+  SharedInvitationInput,
+  SharedInvitationUpdate,
 } from "@/shared/contracts/shared-invitation";
 
 function parseVersion(value: unknown, errors: ValidationError[]): number {
@@ -82,14 +81,6 @@ export function parseAnonymousResponseInput(value: unknown): ParseResult<Anonymo
     return { success: false, errors: [{ field: "body", message: "Must be an object." }] };
   const errors: ValidationError[] = [];
   const version: number = parseVersion(value.version, errors);
-  const guestNameText: string = textField(
-    value,
-    "guestName",
-    errors,
-    sharedGuestNameMaxLength,
-    false,
-  );
-  const guestName: string | null = guestNameText || null;
   const rawGuestCount: unknown = value.guestCount;
   const guestCount: number = typeof rawGuestCount === "number" ? rawGuestCount : Number.NaN;
   const valid: boolean =
@@ -101,5 +92,5 @@ export function parseAnonymousResponseInput(value: unknown): ParseResult<Anonymo
     errors.push({ field: "guestCount", message: "Must be a positive PostgreSQL integer." });
   return errors.length || !valid
     ? { success: false, errors }
-    : { success: true, data: { guestName, guestCount, version } };
+    : { success: true, data: { guestCount, version } };
 }

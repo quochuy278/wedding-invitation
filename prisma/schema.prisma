@@ -114,7 +114,6 @@ model InvitationResponse {
   id                String     @id @default(cuid())
   invitation_id     String
   response_key_hash String
-  guest_name        String?
   guest_count       Int
   version           Int        @default(1)
   created_at        DateTime   @default(now()) @db.Timestamptz(3)

@@ -108,7 +108,6 @@ test("independent responses, duplicate retries and edits persist replacement tot
     invitation.code,
     firstKey,
     {
-      guestName: null,
       guestCount: 2,
       version: 0,
     },
@@ -117,14 +116,12 @@ test("independent responses, duplicate retries and edits persist replacement tot
     invitation.code,
     firstKey,
     {
-      guestName: null,
       guestCount: 2,
       version: 0,
     },
   );
   assert.deepEqual(duplicate, first);
   await sharedInvitationService.saveResponse(invitation.code, secondKey, {
-    guestName: null,
     guestCount: 3,
     version: 0,
   });
@@ -132,7 +129,6 @@ test("independent responses, duplicate retries and edits persist replacement tot
     invitation.code,
     firstKey,
     {
-      guestName: null,
       guestCount: 4,
       version: first.version,
     },
@@ -171,49 +167,6 @@ test("independent responses, duplicate retries and edits persist replacement tot
   assert.deepEqual(guestCounts, [7]);
 });
 
-test("a name can be added, changed and removed without changing the guest count", async (): Promise<void> => {
-  const key: string = generateAnonymousResponseKey();
-  const shared: SharedInvitationSettingsDto = await sharedInvitationService.create({
-    addressId: addressIds[2],
-    expiresAt: now().add(1, "day").toISOString(),
-    personalMessage: null,
-  });
-  const named: AnonymousResponseDto = await sharedInvitationService.saveResponse(shared.code, key, {
-    guestName: "Gia đình cô Lan",
-    guestCount: 2,
-    version: 0,
-  });
-  assert.equal(named.guestName, "Gia đình cô Lan");
-  const retried: AnonymousResponseDto = await sharedInvitationService.saveResponse(
-    shared.code,
-    key,
-    { guestName: "Gia đình cô Lan", guestCount: 2, version: 0 },
-  );
-  assert.deepEqual(retried, named);
-  await assert.rejects(
-    sharedInvitationService.saveResponse(shared.code, key, {
-      guestName: "Someone else",
-      guestCount: 2,
-      version: 0,
-    }),
-    { reason: "conflict" },
-  );
-  const countOnly: AnonymousResponseDto = await sharedInvitationService.saveResponse(
-    shared.code,
-    key,
-    { guestName: null, guestCount: 2, version: named.version },
-  );
-  assert.equal(countOnly.id, named.id);
-  assert.equal(countOnly.guestName, null);
-  assert.equal(countOnly.version, named.version + 1);
-  const listed: AnonymousResponseListDto = await sharedInvitationService.responses(shared.code, {
-    page: 1,
-    pageSize: 20,
-  });
-  assert.deepEqual(listed.items, [countOnly]);
-  await prisma.invitationResponse.delete({ where: { id: named.id } });
-});
-
 test("the invitation list reports shared guests separately, by venue and only without a status filter", async (): Promise<void> => {
   const venue: InvitationListDto = await invitationService.list({
     page: 1,
@@ -248,16 +201,8 @@ test("the invitation list reports shared guests separately, by venue and only wi
 
 test("conflicting edits cannot overwrite a newer response", async (): Promise<void> => {
   const results: PromiseSettledResult<AnonymousResponseDto>[] = await Promise.allSettled([
-    sharedInvitationService.saveResponse(invitation.code, firstKey, {
-      guestName: null,
-      guestCount: 5,
-      version: 2,
-    }),
-    sharedInvitationService.saveResponse(invitation.code, firstKey, {
-      guestName: null,
-      guestCount: 6,
-      version: 2,
-    }),
+    sharedInvitationService.saveResponse(invitation.code, firstKey, { guestCount: 5, version: 2 }),
+    sharedInvitationService.saveResponse(invitation.code, firstKey, { guestCount: 6, version: 2 }),
   ]);
   assert.equal(
     results.filter(
@@ -308,11 +253,7 @@ test("settings preserve the URL, reject stale writes and keep closed content and
   );
   assert.ok(savedResponse);
   await assert.rejects(
-    sharedInvitationService.saveResponse(invitation.code, secondKey, {
-      guestName: null,
-      guestCount: 8,
-      version: 1,
-    }),
+    sharedInvitationService.saveResponse(invitation.code, secondKey, { guestCount: 8, version: 1 }),
     { reason: "closed" },
   );
   await assert.rejects(
@@ -346,11 +287,7 @@ test("expiry blocks new responses but preserves viewing, and a response key is s
   );
   assert.equal(publicInvitation?.registrationState, "expired");
   await assert.rejects(
-    sharedInvitationService.saveResponse(other.code, firstKey, {
-      guestName: null,
-      guestCount: 1,
-      version: 0,
-    }),
+    sharedInvitationService.saveResponse(other.code, firstKey, { guestCount: 1, version: 0 }),
     { reason: "expired" },
   );
   await prisma.invitation.update({ where: { id: other.id }, data: { deleted_at: now().toDate() } });
@@ -404,7 +341,6 @@ test("a response waits for an independent connection closing the invitation and 
       other.code,
       firstKey,
       {
-        guestName: null,
         guestCount: 2,
         version: 0,
       },
