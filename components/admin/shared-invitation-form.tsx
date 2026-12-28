@@ -199,7 +199,7 @@ export function SharedInvitationForm({ initial }: SharedInvitationFormProps): Re
               defaultValue={message}
               maxLength={invitationInputLimits.personalMessageLength}
               disabled={busy}
-              rows={6}
+              rows={4}
             />
             <p className="text-sm text-muted-foreground">{messageHint}</p>
           </div>
