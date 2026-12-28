@@ -1,0 +1,52 @@
+name: Release production
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.event.created && !github.event.deleted && !github.event.forced
+    runs-on: ubuntu-latest
+    environment: Production
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify release tag and commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          number='(0|[1-9][0-9]*)'
+          if ! [[ "$GITHUB_REF_NAME" =~ ^v$number\.$number\.$number$ ]]; then
+            echo "::error::Expected a stable tag like v1.2.3"
+            exit 1
+          fi
+          test "$(git rev-parse "$GITHUB_REF^{commit}")" = "$(git rev-parse HEAD)"
+          git merge-base --is-ancestor HEAD refs/remotes/origin/master || {
+            echo "::error::The tagged commit must be in master"
+            exit 1
+          }
+
+      - name: Install Vercel CLI
+        run: npm install --global vercel@69.10.0
+
+      - name: Deploy tagged checkout
+        env:
+          VERCEL_ORG_ID: team_OcsMJ1yLO6npndANciTp4CeL
+          VERCEL_PROJECT_ID: prj_rgJ9miuJxmb5vALoAEHvxb9i38dv
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          set -euo pipefail
+          : "${VERCEL_TOKEN:?Set VERCEL_TOKEN in the Production environment}"
+          vercel deploy --prod --yes --token "$VERCEL_TOKEN"

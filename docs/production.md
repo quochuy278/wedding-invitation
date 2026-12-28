@@ -1,6 +1,6 @@
 # Production deployment
 
-The Production environment of Vercel project `wedding-invitation-dev` serves
+The Production environment of Vercel project `wedding-invitation` serves
 `https://thiepcuoihuy.vercel.app`. The previous domain
 `https://thiep-cuoi-huy.vercel.app` redirects to this canonical origin.
 Preview keeps its existing branch URL and
@@ -35,6 +35,20 @@ Production starts with no guests, invitations, venues or administrator accounts.
 The owner chose to create a new Production administrator later; no Preview users
 or guest data were copied. Use the interactive `pnpm admin:create` procedure in
 [the authentication guide](auth.md) with Production connection variables.
+
+## Release tags
+
+Push a fresh stable tag such as `v1.2.3` on a reviewed commit in `master`.
+See [AGENTS.md](../AGENTS.md#production-releases) for commands.
+The GitHub workflow deploys the tagged checkout to the existing Vercel project.
+A push to master skips Git deployment. Other branches retain Preview deployments.
+A tag must point to a commit containing the workflow. Push one release at a time.
+
+Store a project-scoped Vercel token as the GitHub **Production** environment
+secret `VERCEL_TOKEN`. The workflow pins the project and team IDs. Database
+credentials stay in Vercel. Rotate the secret before expiry and revoke the old
+token after verifying the replacement. Restrict release tag creation to trusted
+maintainers because workflows at tagged commits can access deployment secrets.
 
 ## Automatic database migrations
 
