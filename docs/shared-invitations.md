@@ -4,7 +4,9 @@ Open **Tạo thiệp mời** in the admin sidebar and choose the **Thiệp chung
 Shared links are listed above the personal invitations in **Danh sách thiệp mời**;
 the filter shows personal, shared or both. Create an invitation by selecting an
 existing event, a registration deadline in the event's time zone, and an optional
-message. Recreating the same event invitation returns its stable link.
+message. The deadline defaults to 23:59 on the day before the event and the message to
+a multilingual greeting; both can be changed. Recreating the same event invitation
+returns its stable link.
 No user record or personal invitation is created.
 
 The detail screen provides preview, copy link and copy invitation text. Send the

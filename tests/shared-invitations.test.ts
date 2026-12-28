@@ -26,6 +26,7 @@ import {
   dateFromTimestamp,
   dateTimeInputDefaults,
   formatDottedDate,
+  previousDayEndInputDefaults,
   timestampValue,
 } from "@/shared/utils/date";
 
@@ -236,4 +237,19 @@ test("deadline form defaults follow the event time zone through a daylight-savin
   );
   assert.deepEqual(beforeClockChange, { date: "28/03/2027", hour: "01", minute: "30" });
   assert.deepEqual(afterClockChange, { date: "28/03/2027", hour: "03", minute: "30" });
+});
+
+test("suggested deadline ends the day before the event in the event's time zone", (): void => {
+  const cases: [string, string, string][] = [
+    ["2027-01-20T10:00:00.000Z", "Asia/Ho_Chi_Minh", "19/01/2027"],
+    ["2027-01-19T17:30:00.000Z", "Asia/Ho_Chi_Minh", "19/01/2027"],
+    ["2027-01-01T04:00:00.000Z", "Asia/Ho_Chi_Minh", "31/12/2026"],
+    ["2027-03-29T10:00:00.000Z", "Europe/Amsterdam", "28/03/2027"],
+    ["2027-01-20T02:00:00.000Z", "America/New_York", "18/01/2027"],
+  ];
+  for (const [eventAt, timeZone, date] of cases) {
+    const expected: DateTimeInputDefaults = { date, hour: "23", minute: "59" };
+    const suggested: DateTimeInputDefaults = previousDayEndInputDefaults(eventAt, timeZone);
+    assert.deepEqual(suggested, expected);
+  }
 });

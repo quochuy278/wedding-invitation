@@ -17,12 +17,25 @@ export function timestampValue(timestamp: string): number {
   return Date.parse(timestamp);
 }
 
-export function dateTimeInputDefaults(timestamp: string, timeZone: string): DateTimeInputDefaults {
-  const zonedDate: Dayjs = dayjs(timestamp).tz(timeZone);
+function toDateTimeInputDefaults(zonedDate: Dayjs): DateTimeInputDefaults {
   const date: string = zonedDate.format("DD/MM/YYYY");
   const hour: string = zonedDate.format("HH");
   const minute: string = zonedDate.format("mm");
   return { date, hour, minute };
+}
+
+export function dateTimeInputDefaults(timestamp: string, timeZone: string): DateTimeInputDefaults {
+  const zonedDate: Dayjs = dayjs(timestamp).tz(timeZone);
+  return toDateTimeInputDefaults(zonedDate);
+}
+
+export function previousDayEndInputDefaults(
+  timestamp: string,
+  timeZone: string,
+): DateTimeInputDefaults {
+  const zonedDate: Dayjs = dayjs(timestamp).tz(timeZone);
+  const previousDayEnd: Dayjs = zonedDate.subtract(1, "day").endOf("day");
+  return toDateTimeInputDefaults(previousDayEnd);
 }
 
 export function formatDottedDate(timestamp: string, timeZone: string): string {

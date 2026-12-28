@@ -22,7 +22,11 @@ import type {
   SharedInvitationSettingsDto,
   SharedInvitationUpdate,
 } from "@/shared/contracts/shared-invitation";
-import { type DateTimeInputDefaults, dateTimeInputDefaults } from "@/shared/utils/date";
+import {
+  type DateTimeInputDefaults,
+  dateTimeInputDefaults,
+  previousDayEndInputDefaults,
+} from "@/shared/utils/date";
 import { AddressSummary } from "./address-summary";
 import { AdminDateTimeField } from "./date-time-field";
 import { formText, formZonedTimestamp, hasFieldError } from "./form-values";
@@ -53,9 +57,11 @@ export function SharedInvitationForm({ initial }: SharedInvitationFormProps): Re
   );
   const address: AddressDto | undefined = initial?.address ?? selectedAddress;
   const timeZone: string = address?.eventTimeZone ?? "Asia/Ho_Chi_Minh";
+  const suggestedDeadline: DateTimeInputDefaults | undefined =
+    address && previousDayEndInputDefaults(address.eventAt, timeZone);
   const defaults: DateTimeInputDefaults | undefined = initial
     ? dateTimeInputDefaults(initial.expiresAt, timeZone)
-    : undefined;
+    : suggestedDeadline;
   const closed: boolean = Boolean(initial) && initial?.registrationState !== "open";
   const busy: boolean = mutation.isPending || (creating && create.isSuccess);
   const deadlineDisabled: boolean = busy || closed;
@@ -73,7 +79,8 @@ export function SharedInvitationForm({ initial }: SharedInvitationFormProps): Re
   const eventInvalid: boolean = hasFieldError(mutation.error, "addressId");
   const deadlineInvalid: boolean = hasFieldError(mutation.error, "expiresAt");
   const deadlineError: string | undefined = deadlineInvalid ? t("invalidDeadline") : undefined;
-  const message: string = initial?.personalMessage ?? "";
+  const savedMessage: string = initial?.personalMessage ?? "";
+  const message: string = creating ? t("defaultMessage") : savedMessage;
   const eventLabel: string = t("event");
   const chooseEventLabel: string = t("chooseEvent");
   const invalidEventLabel: string = t("invalidEvent");
@@ -192,7 +199,7 @@ export function SharedInvitationForm({ initial }: SharedInvitationFormProps): Re
               defaultValue={message}
               maxLength={invitationInputLimits.personalMessageLength}
               disabled={busy}
-              rows={4}
+              rows={6}
             />
             <p className="text-sm text-muted-foreground">{messageHint}</p>
           </div>
