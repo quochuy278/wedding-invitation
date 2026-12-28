@@ -16,8 +16,8 @@ The runtime uses the transaction pooler on port 6543 with `pgbouncer=true`,
 `sslmode=verify-full` and
 `sslrootcert=certificates%2Fsupabase-prod-ca.crt`. Prisma CLI uses the session
 pooler on port 5432 with `sslmode=require`, `sslaccept=strict` and
-`sslcert=certificates%2Fsupabase-prod-ca.crt`. Run migration commands from the
-repository root with the Production connection variables provided securely.
+`sslcert=certificates%2Fsupabase-prod-ca.crt`. Production deployments
+[apply migrations automatically](#automatic-database-migrations).
 
 `certificates/supabase-prod-ca.crt` is the public
 [Supabase Root 2021 CA certificate](https://supabase-downloads.s3-ap-southeast-1.amazonaws.com/prod/ssl/prod-ca-2021.crt).
@@ -25,9 +25,8 @@ Next.js explicitly includes it in server bundles so the PostgreSQL driver can
 verify the pooler's certificate at runtime. It contains no credentials.
 
 `pnpm build` generates Prisma Client before building Next.js, including when a
-Vercel dependency cache skips the install hook. Deployments do not run database
-migrations automatically. The four repository migrations were applied during
-Production setup. RLS and revoked API-role grants on the six application/history
+Vercel dependency cache skips the install hook. It never runs migrations. The
+first four repository migrations were applied during Production setup. RLS and revoked API-role grants on the six application/history
 tables follow the existing deployment described in
 [the security review](security-review-2026-10-09.md). The server's PostgreSQL role
 continues to access the tables through Prisma.
@@ -36,6 +35,91 @@ Production starts with no guests, invitations, venues or administrator accounts.
 The owner chose to create a new Production administrator later; no Preview users
 or guest data were copied. Use the interactive `pnpm admin:create` procedure in
 [the authentication guide](auth.md) with Production connection variables.
+
+## Automatic database migrations
+
+`vercel.json` sets the Vercel Build Command to `pnpm build:vercel`, which overrides
+any Build Command in the project settings. The script reads `VERCEL_ENV`:
+
+| Environment | Behavior |
+| --- | --- |
+| `production` | Validate `DIRECT_URL`, run `pnpm db:deploy`, then `pnpm build` |
+| `preview`, `development` | Run `pnpm build` only; never migrate any database |
+| Missing or anything else | Fail the build |
+
+Local `pnpm build` is unchanged and never migrates. Any failed step returns a
+non-zero exit code, so Vercel keeps serving the previous deployment. Deploying
+again with nothing pending is a no-op. After adding a migration for Preview, apply
+it to the Development database separately with `pnpm db:deploy`.
+
+### Required Vercel configuration
+
+- Production `DIRECT_URL` must be available to builds. It must use the user
+  `postgres.yrsxejjpqgwmapbgsqxv`, a `.pooler.supabase.com` host, port 5432 and the
+  three TLS parameters listed above. Anything else stops the build before Prisma
+  runs; it never falls back to `DATABASE_URL`.
+- **Enable access to System Environment Variables** must stay on so `VERCEL_ENV` is
+  set. If it is off, every Vercel build fails instead of silently skipping
+  migrations.
+
+Migration output is redacted before it reaches the build log.
+
+### Safe schema changes
+
+Migrations run while the previous deployment is still serving traffic, and a later
+`next build` failure leaves the new schema with the old code. Prisma's
+[Vercel guide](https://www.prisma.io/docs/orm/prisma-client/deployment/serverless/deploy-to-vercel)
+advises against migrating from the Vercel build for this reason. This project
+accepts that trade-off to avoid separate infrastructure, so every migration must
+work with the code that is already live. Split destructive changes across releases:
+
+1. **Expand**: add nullable columns, tables or indexes. Deploy.
+2. **Migrate**: write to both shapes, backfill, then read from the new one. Deploy.
+3. **Contract**: drop or restrict the old shape only after no live deployment, or
+   deployment you may roll back to, uses it.
+
+Rolling back a Vercel deployment does not roll back the database. Undo a schema
+change with a new forward migration. Never edit a migration that has been applied.
+
+Prisma takes a PostgreSQL advisory lock, so two deployments cannot migrate at the
+same time. The lock wait is 10 seconds; if a build times out on it, redeploy after
+the other one finishes.
+
+### Verify after a deployment
+
+1. The Vercel build log shows `Applying pending migrations to Production project`
+   followed by the applied migrations or `No pending migrations to apply`.
+2. A read-only query in the Supabase SQL Editor lists the newest migrations. Each
+   needs a `finished_at` and an empty `rolled_back_at`:
+
+   ```sql
+   select migration_name, finished_at, rolled_back_at
+   from public._prisma_migrations order by started_at desc limit 5;
+   ```
+
+3. `/api/health` checks liveness only, so also open a page that reads the database.
+
+### Recover from a failed migration
+
+A failed migration blocks later ones with `P3009` until it is resolved. The previous
+deployment stays live.
+
+1. Read the error in the Vercel build log and inspect the real schema. Statements
+   that ran before the failing one stay applied; the file is not rolled back.
+2. Undo those leftovers. Once nothing from the migration remains, run
+   `pnpm exec prisma migrate resolve --rolled-back <migration_name>` with the
+   Production `DIRECT_URL`, fix the unapplied migration, and deploy again.
+3. If you instead completed its remaining statements by hand, use `--applied`.
+
+Never edit `_prisma_migrations` directly. Never use `migrate dev`, `migrate reset`
+or `db push` against Production.
+
+### Emergency manual migration
+
+Only when Vercel cannot build. From a clean `master` checkout at the repository
+root, set the Production `DIRECT_URL` for the current shell without saving it to a
+file, then run `pnpm exec prisma migrate status`. Confirm that the pending list is
+what you expect, run `pnpm db:deploy`, check the status again and close the shell.
 
 ## Daily database health check
 

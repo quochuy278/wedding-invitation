@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "pnpm build:vercel",
   "schedules": {
     "database-health": {
       "path": "/api/cron/database-health",
