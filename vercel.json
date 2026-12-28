@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": { "deploymentEnabled": { "master": false } },
   "buildCommand": "pnpm build:vercel",
   "schedules": {
     "database-health": {
