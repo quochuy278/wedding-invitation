@@ -88,6 +88,9 @@ function toResponse(record: AnonymousResponseRecord): AnonymousResponseDto {
   const updatedAt: string = record.updated_at.toISOString();
   return {
     id: record.id,
+    fullName: record.full_name,
+    email: record.email,
+    phoneNumber: record.phone_number,
     guestCount: record.guest_count,
     version: record.version,
     createdAt,

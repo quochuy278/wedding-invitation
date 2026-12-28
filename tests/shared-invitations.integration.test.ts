@@ -16,6 +16,7 @@ import { sharedInvitationService } from "@/server/features/invitations/shared-in
 import type { InvitationDto, InvitationListDto } from "@/shared/contracts/invitation";
 import type {
   AnonymousResponseDto,
+  AnonymousResponseInput,
   AnonymousResponseListDto,
   SharedInvitationDto,
   SharedInvitationInput,
@@ -26,6 +27,9 @@ import type {
 import { now } from "@/shared/utils/date";
 import { generateAnonymousResponseKey } from "@/shared/utils/id";
 
+type ResponseContact = Pick<AnonymousResponseInput, "fullName" | "email" | "phoneNumber">;
+
+const nameOnlyContact: ResponseContact = { fullName: "Cô Lan", email: null, phoneNumber: null };
 const addressIds: string[] = [];
 const firstKey: string = generateAnonymousResponseKey();
 const secondKey: string = generateAnonymousResponseKey();
@@ -108,6 +112,7 @@ test("independent responses, duplicate retries and edits persist replacement tot
     invitation.code,
     firstKey,
     {
+      ...nameOnlyContact,
       guestCount: 2,
       version: 0,
     },
@@ -116,12 +121,14 @@ test("independent responses, duplicate retries and edits persist replacement tot
     invitation.code,
     firstKey,
     {
+      ...nameOnlyContact,
       guestCount: 2,
       version: 0,
     },
   );
   assert.deepEqual(duplicate, first);
   await sharedInvitationService.saveResponse(invitation.code, secondKey, {
+    ...nameOnlyContact,
     guestCount: 3,
     version: 0,
   });
@@ -129,6 +136,7 @@ test("independent responses, duplicate retries and edits persist replacement tot
     invitation.code,
     firstKey,
     {
+      ...nameOnlyContact,
       guestCount: 4,
       version: first.version,
     },
@@ -167,6 +175,97 @@ test("independent responses, duplicate retries and edits persist replacement tot
   assert.deepEqual(guestCounts, [7]);
 });
 
+test("contact edits persist without a count change, retry idempotently, clear and reject stale versions", async (): Promise<void> => {
+  const userCount: number = await prisma.user.count();
+  const key: string = generateAnonymousResponseKey();
+  const created: AnonymousResponseDto = await sharedInvitationService.saveResponse(
+    invitation.code,
+    key,
+    { ...nameOnlyContact, guestCount: 3, version: 0 },
+  );
+  assert.deepEqual([created.email, created.phoneNumber], [null, null]);
+  const contactEdit: AnonymousResponseInput = {
+    fullName: "Nguyễn Thị Ngọc Ánh",
+    email: "anh@example.com",
+    phoneNumber: "0901 234 567",
+    guestCount: 3,
+    version: created.version,
+  };
+  const edited: AnonymousResponseDto = await sharedInvitationService.saveResponse(
+    invitation.code,
+    key,
+    contactEdit,
+  );
+  assert.equal(edited.fullName, "Nguyễn Thị Ngọc Ánh");
+  assert.equal(edited.email, "anh@example.com");
+  assert.equal(edited.phoneNumber, "0901 234 567");
+  assert.equal(edited.version, created.version + 1);
+  const repeated: AnonymousResponseDto = await sharedInvitationService.saveResponse(
+    invitation.code,
+    key,
+    contactEdit,
+  );
+  assert.deepEqual(repeated, edited);
+  await assert.rejects(
+    sharedInvitationService.saveResponse(invitation.code, key, {
+      ...contactEdit,
+      phoneNumber: "0999 999 999",
+    }),
+    { reason: "conflict" },
+  );
+  const cleared: AnonymousResponseDto = await sharedInvitationService.saveResponse(
+    invitation.code,
+    key,
+    { ...contactEdit, email: null, phoneNumber: null, version: edited.version },
+  );
+  assert.deepEqual([cleared.email, cleared.phoneNumber], [null, null]);
+  assert.equal(cleared.fullName, "Nguyễn Thị Ngọc Ánh");
+  const saved: AnonymousResponseDto | null = await sharedInvitationService.ownResponse(
+    invitation.code,
+    key,
+  );
+  assert.deepEqual(saved, cleared);
+  const currentUserCount: number = await prisma.user.count();
+  assert.equal(currentUserCount, userCount);
+  await prisma.invitationResponse.delete({ where: { id: created.id } });
+});
+
+test("a legacy registration without contact details stays readable and accepts a name on edit", async (): Promise<void> => {
+  const key: string = generateAnonymousResponseKey();
+  const registered: AnonymousResponseDto = await sharedInvitationService.saveResponse(
+    invitation.code,
+    key,
+    { ...nameOnlyContact, guestCount: 2, version: 0 },
+  );
+  await prisma.invitationResponse.update({
+    where: { id: registered.id },
+    data: { full_name: null },
+  });
+  const legacy: AnonymousResponseDto | null = await sharedInvitationService.ownResponse(
+    invitation.code,
+    key,
+  );
+  assert.ok(legacy);
+  assert.equal(legacy.fullName, null);
+  assert.equal(legacy.guestCount, 2);
+  const page: AnonymousResponseListDto = await sharedInvitationService.responses(invitation.code, {
+    page: 1,
+    pageSize: 20,
+  });
+  const listed: AnonymousResponseDto | undefined = page.items.find(
+    (item: AnonymousResponseDto): boolean => item.id === registered.id,
+  );
+  assert.deepEqual(listed, legacy);
+  const named: AnonymousResponseDto = await sharedInvitationService.saveResponse(
+    invitation.code,
+    key,
+    { ...nameOnlyContact, guestCount: 2, version: legacy.version },
+  );
+  assert.equal(named.fullName, "Cô Lan");
+  assert.equal(named.version, legacy.version + 1);
+  await prisma.invitationResponse.delete({ where: { id: registered.id } });
+});
+
 test("the invitation list reports shared guests separately, by venue and only without a status filter", async (): Promise<void> => {
   const venue: InvitationListDto = await invitationService.list({
     page: 1,
@@ -201,8 +300,16 @@ test("the invitation list reports shared guests separately, by venue and only wi
 
 test("conflicting edits cannot overwrite a newer response", async (): Promise<void> => {
   const results: PromiseSettledResult<AnonymousResponseDto>[] = await Promise.allSettled([
-    sharedInvitationService.saveResponse(invitation.code, firstKey, { guestCount: 5, version: 2 }),
-    sharedInvitationService.saveResponse(invitation.code, firstKey, { guestCount: 6, version: 2 }),
+    sharedInvitationService.saveResponse(invitation.code, firstKey, {
+      ...nameOnlyContact,
+      guestCount: 5,
+      version: 2,
+    }),
+    sharedInvitationService.saveResponse(invitation.code, firstKey, {
+      ...nameOnlyContact,
+      guestCount: 6,
+      version: 2,
+    }),
   ]);
   assert.equal(
     results.filter(
@@ -253,7 +360,11 @@ test("settings preserve the URL, reject stale writes and keep closed content and
   );
   assert.ok(savedResponse);
   await assert.rejects(
-    sharedInvitationService.saveResponse(invitation.code, secondKey, { guestCount: 8, version: 1 }),
+    sharedInvitationService.saveResponse(invitation.code, secondKey, {
+      ...nameOnlyContact,
+      guestCount: 8,
+      version: 1,
+    }),
     { reason: "closed" },
   );
   await assert.rejects(
@@ -287,7 +398,11 @@ test("expiry blocks new responses but preserves viewing, and a response key is s
   );
   assert.equal(publicInvitation?.registrationState, "expired");
   await assert.rejects(
-    sharedInvitationService.saveResponse(other.code, firstKey, { guestCount: 1, version: 0 }),
+    sharedInvitationService.saveResponse(other.code, firstKey, {
+      ...nameOnlyContact,
+      guestCount: 1,
+      version: 0,
+    }),
     { reason: "expired" },
   );
   await prisma.invitation.update({ where: { id: other.id }, data: { deleted_at: now().toDate() } });
@@ -341,6 +456,7 @@ test("a response waits for an independent connection closing the invitation and 
       other.code,
       firstKey,
       {
+        ...nameOnlyContact,
         guestCount: 2,
         version: 0,
       },

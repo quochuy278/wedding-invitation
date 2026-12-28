@@ -8,10 +8,13 @@ import {
 } from "@/server/shared/validation/schema";
 import { guestResponseLimits } from "@/shared/contracts/guest-response";
 import { invitationInputLimits } from "@/shared/contracts/invitation";
-import type {
-  AnonymousResponseInput,
-  SharedInvitationInput,
-  SharedInvitationUpdate,
+import {
+  type AnonymousResponseInput,
+  responseContactLimits,
+  responseEmailPattern,
+  responsePhonePattern,
+  type SharedInvitationInput,
+  type SharedInvitationUpdate,
 } from "@/shared/contracts/shared-invitation";
 
 function parseVersion(value: unknown, errors: ValidationError[]): number {
@@ -81,6 +84,22 @@ export function parseAnonymousResponseInput(value: unknown): ParseResult<Anonymo
     return { success: false, errors: [{ field: "body", message: "Must be an object." }] };
   const errors: ValidationError[] = [];
   const version: number = parseVersion(value.version, errors);
+  const fullName: string = textField(value, "fullName", errors, responseContactLimits.fullName);
+  const emailText: string = textField(value, "email", errors, responseContactLimits.email, false);
+  const email: string | null = emailText.toLowerCase() || null;
+  const phoneNumberText: string = textField(
+    value,
+    "phoneNumber",
+    errors,
+    responseContactLimits.phoneNumber,
+    false,
+  );
+  const phoneNumber: string | null = phoneNumberText || null;
+  const invalidEmail: boolean = email !== null && !responseEmailPattern.test(email);
+  const invalidPhoneNumber: boolean =
+    phoneNumber !== null && !responsePhonePattern.test(phoneNumber);
+  if (invalidEmail) errors.push({ field: "email", message: "Invalid email." });
+  if (invalidPhoneNumber) errors.push({ field: "phoneNumber", message: "Invalid phone number." });
   const rawGuestCount: unknown = value.guestCount;
   const guestCount: number = typeof rawGuestCount === "number" ? rawGuestCount : Number.NaN;
   const valid: boolean =
@@ -92,5 +111,5 @@ export function parseAnonymousResponseInput(value: unknown): ParseResult<Anonymo
     errors.push({ field: "guestCount", message: "Must be a positive PostgreSQL integer." });
   return errors.length || !valid
     ? { success: false, errors }
-    : { success: true, data: { guestCount, version } };
+    : { success: true, data: { fullName, email, phoneNumber, guestCount, version } };
 }

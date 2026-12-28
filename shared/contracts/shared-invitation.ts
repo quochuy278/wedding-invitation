@@ -3,6 +3,9 @@ import type { CreateInvitationInput, InvitationListDto, InvitationListParams } f
 
 export const anonymousResponseKeyHeader: string = "X-Invitation-Response-Key";
 export const anonymousResponseKeyPattern: RegExp = /^[a-z0-9]{48}$/;
+export const responseContactLimits = { fullName: 200, email: 254, phoneNumber: 50 } as const;
+export const responseEmailPattern: RegExp = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const responsePhonePattern: RegExp = /^(?=(?:\D*\d){8,15}\D*$)\(?\+?[\d\s().-]+$/;
 
 export type SharedInvitationInput = Pick<
   CreateInvitationInput,
@@ -35,12 +38,21 @@ export type SharedInvitationListDto = {
 };
 export type AnonymousResponseDto = {
   id: string;
+  fullName: string | null;
+  email: string | null;
+  phoneNumber: string | null;
   guestCount: number;
   version: number;
   createdAt: string;
   updatedAt: string;
 };
-export type AnonymousResponseInput = { guestCount: number; version: number };
+export type AnonymousResponseInput = {
+  fullName: string;
+  email: string | null;
+  phoneNumber: string | null;
+  guestCount: number;
+  version: number;
+};
 export type AnonymousResponseListDto = {
   items: AnonymousResponseDto[];
   pagination: SharedInvitationListDto["pagination"];

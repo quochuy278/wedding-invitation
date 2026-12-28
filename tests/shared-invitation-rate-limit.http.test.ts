@@ -50,7 +50,7 @@ test("shared RSVP rejects the twenty-first HTTP write before saving and leaves o
       const response = await fetch(endpoint, {
         method: "PUT",
         headers: { ...headers, [anonymousResponseKeyHeader]: key },
-        body: JSON.stringify({ guestCount: 1, version: 0 }),
+        body: JSON.stringify({ fullName: "Cô Lan", guestCount: 1, version: 0 }),
       });
       assert.equal(response.status, 200, `write ${index + 1}`);
     }
@@ -61,7 +61,7 @@ test("shared RSVP rejects the twenty-first HTTP write before saving and leaves o
         [anonymousResponseKeyHeader]: generateAnonymousResponseKey(),
         "x-forwarded-for": "203.0.113.8",
       },
-      body: JSON.stringify({ guestCount: 100, version: 0 }),
+      body: JSON.stringify({ fullName: "Cô Lan", guestCount: 100, version: 0 }),
     });
     assert.equal(rejected.status, 429);
     assert.equal(rejected.headers.get("cache-control"), "no-store");
@@ -81,7 +81,7 @@ test("shared RSVP rejects the twenty-first HTTP write before saving and leaves o
         [identityHeader]: generateId(),
         [anonymousResponseKeyHeader]: generateAnonymousResponseKey(),
       },
-      body: JSON.stringify({ guestCount: 1, version: 0 }),
+      body: JSON.stringify({ fullName: "Cô Lan", guestCount: 1, version: 0 }),
     });
     assert.equal(otherIp.status, 200);
     const ownResponse = await fetch(endpoint, { headers });
@@ -98,7 +98,7 @@ test("shared RSVP rejects the twenty-first HTTP write before saving and leaves o
     const anotherCode = await fetch(`${baseUrl}/api/shared-invitations/ZZZ999/response`, {
       method: "PUT",
       headers,
-      body: JSON.stringify({ guestCount: 1, version: 0 }),
+      body: JSON.stringify({ fullName: "Cô Lan", guestCount: 1, version: 0 }),
     });
     assert.equal(anotherCode.status, 429);
   } finally {
