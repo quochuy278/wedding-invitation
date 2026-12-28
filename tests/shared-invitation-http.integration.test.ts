@@ -10,6 +10,7 @@ import { UserLevel } from "@/shared/contracts/auth";
 import { guestApiHeaders } from "@/shared/contracts/guest-api";
 import {
   type AnonymousResponseDto,
+  type AnonymousResponseInput,
   type AnonymousResponseListDto,
   anonymousResponseKeyHeader,
   type SharedInvitationInput,
@@ -17,6 +18,8 @@ import {
 } from "@/shared/contracts/shared-invitation";
 import { now } from "@/shared/utils/date";
 import { generateAnonymousResponseKey, generateId } from "@/shared/utils/id";
+
+type ResponseContact = Pick<AnonymousResponseInput, "fullName" | "email" | "phoneNumber">;
 
 const baseUrl: string | undefined = process.env.AUTH_TEST_BASE_URL;
 const skipHttpTest: boolean = !baseUrl;
@@ -36,7 +39,19 @@ async function responseData<T>(response: Response): Promise<T> {
   return body.data;
 }
 
-async function assertPublicPage(url: string, closed: boolean): Promise<void> {
+function assertHidesContact(text: string, contact: ResponseContact): void {
+  const privateValues: (string | null)[] = [contact.fullName, contact.email, contact.phoneNumber];
+  for (const value of privateValues) {
+    const exposed: boolean = Boolean(value) && text.includes(value ?? "");
+    assert.equal(exposed, false);
+  }
+}
+
+async function assertPublicPage(
+  url: string,
+  closed: boolean,
+  contact?: ResponseContact,
+): Promise<void> {
   const response: Response = await requestStatus(url, 200);
   const markup: string = await response.text();
   const expectedText: string = closed ? "Đã đóng nhận đăng ký" : "Trân trọng kính mời";
@@ -44,6 +59,7 @@ async function assertPublicPage(url: string, closed: boolean): Promise<void> {
   const hasTicketLink: boolean = markup.includes('href="/ticket/');
   assert.ok(hasExpectedText);
   assert.equal(hasTicketLink, false);
+  if (contact) assertHidesContact(markup, contact);
 }
 
 test("shared HTTP enforces admin access and registers independent anonymous parties on one link", {
@@ -127,8 +143,8 @@ test("shared HTTP enforces admin access and registers independent anonymous part
       ...loginHeaders,
       [anonymousResponseKeyHeader]: firstKey,
     };
-    const firstBody: string = JSON.stringify({ guestCount: 2, version: 0 });
-    const secondBody: string = JSON.stringify({ guestCount: 3, version: 0 });
+    const firstBody: string = JSON.stringify({ fullName: "Cô Lan", guestCount: 2, version: 0 });
+    const secondBody: string = JSON.stringify({ fullName: "Chú Minh", guestCount: 3, version: 0 });
     const secondHeaders: Record<string, string> = {
       ...headers,
       [anonymousResponseKeyHeader]: secondKey,
@@ -145,12 +161,48 @@ test("shared HTTP enforces admin access and registers independent anonymous part
     const savedResponse: AnonymousResponseDto = await responseData<AnonymousResponseDto>(own);
     assert.equal(cacheControl, "no-store");
     assert.equal(savedResponse.guestCount, 2);
-    const paginatedPath: string = `${responsesPath}?page=1&pageSize=1`;
+    const contact: ResponseContact = {
+      fullName: "Cô Mai",
+      email: "mai@example.com",
+      phoneNumber: "+84 901 234 567",
+    };
+    const editBody: string = JSON.stringify({
+      ...contact,
+      guestCount: 2,
+      version: savedResponse.version,
+    });
+    await requestStatus(ownResponsePath, 200, { method: "PUT", headers, body: editBody });
+    const other: Response = await requestStatus(ownResponsePath, 200, { headers: secondHeaders });
+    const otherParty: AnonymousResponseDto = await responseData<AnonymousResponseDto>(other);
+    assert.equal(otherParty.fullName, "Chú Minh");
+    assert.equal(otherParty.email, null);
+    const otherPartyText: string = JSON.stringify(otherParty);
+    assertHidesContact(otherPartyText, contact);
+    const strangerHeaders: Record<string, string> = {
+      ...headers,
+      [anonymousResponseKeyHeader]: generateAnonymousResponseKey(),
+    };
+    const stranger: Response = await requestStatus(ownResponsePath, 200, {
+      headers: strangerHeaders,
+    });
+    const strangerData: AnonymousResponseDto | null =
+      await responseData<AnonymousResponseDto | null>(stranger);
+    assert.equal(strangerData, null);
+    const publicInvitation: Response = await requestStatus(path, 200, { headers: guestApiHeaders });
+    const publicInvitationText: string = await publicInvitation.text();
+    assertHidesContact(publicInvitationText, contact);
+    await requestStatus(responsesPath, 401, { headers });
+    const paginatedPath: string = `${responsesPath}?page=1&pageSize=2`;
     const listed: Response = await requestStatus(paginatedPath, 200, { headers: adminHeaders });
     const registrations: AnonymousResponseListDto =
       await responseData<AnonymousResponseListDto>(listed);
     assert.deepEqual(registrations.summary, { responseCount: 2, guestCount: 5 });
-    assert.equal(registrations.items.length, 1);
+    const edited: AnonymousResponseDto | undefined = registrations.items.find(
+      (item: AnonymousResponseDto): boolean => item.id === savedResponse.id,
+    );
+    assert.equal(edited?.email, contact.email);
+    assert.equal(edited?.fullName, contact.fullName);
+    assert.equal(edited?.phoneNumber, contact.phoneNumber);
 
     const closeBody: string = JSON.stringify({ action: "close", version: invitation.version });
     const foreignHeaders: Record<string, string> = {
@@ -167,11 +219,11 @@ test("shared HTTP enforces admin access and registers independent anonymous part
       headers: adminHeaders,
       body: closeBody,
     });
-    const closedBody: string = JSON.stringify({ guestCount: 4, version: 1 });
+    const closedBody: string = JSON.stringify({ fullName: "Cô Lan", guestCount: 4, version: 1 });
     await requestStatus(ownResponsePath, 409, { method: "PUT", headers, body: closedBody });
     await requestStatus(path, 200, { headers: guestApiHeaders });
     await requestStatus(ownResponsePath, 200, { headers });
-    await assertPublicPage(publicPagePath, true);
+    await assertPublicPage(publicPagePath, true, contact);
   } finally {
     if (address) {
       await prisma.invitationResponse.deleteMany({

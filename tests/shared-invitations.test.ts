@@ -1,16 +1,25 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  type AnonymousResponseField,
+  type AnonymousResponseForm,
+  invalidAnonymousResponseFields,
+  toAnonymousResponseForm,
+  toAnonymousResponseInput,
+} from "@/lib/invitations/anonymous-response-form";
+import {
   parseAnonymousResponseInput,
   parseSharedInvitationInput,
   parseSharedInvitationUpdate,
 } from "@/server/features/invitations/shared-invitation.schema";
 import type { ParseResult } from "@/server/shared/validation/schema";
 import { guestResponseLimits } from "@/shared/contracts/guest-response";
-import type {
-  AnonymousResponseInput,
-  SharedInvitationInput,
-  SharedInvitationUpdate,
+import {
+  type AnonymousResponseDto,
+  type AnonymousResponseInput,
+  responseContactLimits,
+  type SharedInvitationInput,
+  type SharedInvitationUpdate,
 } from "@/shared/contracts/shared-invitation";
 import {
   type DateTimeInputDefaults,
@@ -48,18 +57,131 @@ test("shared invitation input reuses existing event, message and timestamp limit
   }
 });
 
+test("shared responses require a name and normalize empty optional contacts", (): void => {
+  const attendance: Pick<AnonymousResponseInput, "guestCount" | "version"> = {
+    guestCount: 3,
+    version: 0,
+  };
+  const oversizedName: string = "x".repeat(responseContactLimits.fullName + 1);
+  const invalidNames: unknown[] = [undefined, null, "", "   ", 42, oversizedName];
+  for (const fullName of invalidNames) {
+    const result: ParseResult<AnonymousResponseInput> = parseAnonymousResponseInput({
+      ...attendance,
+      fullName,
+    });
+    assert.equal(result.success, false);
+  }
+  const emptyContacts: Record<string, unknown>[] = [
+    {},
+    { email: null, phoneNumber: null },
+    { email: "", phoneNumber: "  " },
+  ];
+  for (const contact of emptyContacts) {
+    const result: ParseResult<AnonymousResponseInput> = parseAnonymousResponseInput({
+      ...attendance,
+      ...contact,
+      fullName: "  Nguyễn Thị Ngọc Ánh ",
+    });
+    assert.deepEqual(result, {
+      success: true,
+      data: { ...attendance, fullName: "Nguyễn Thị Ngọc Ánh", email: null, phoneNumber: null },
+    });
+  }
+});
+
+test("server and browser form agree on valid and invalid contact formats", (): void => {
+  const form: AnonymousResponseForm = {
+    fullName: "Cô Lan",
+    guestCount: "3",
+    phoneNumber: "",
+    email: "",
+  };
+  const cases: [AnonymousResponseField, string, boolean][] = [
+    ["email", "lan@example.com", true],
+    ["email", "lan", false],
+    ["email", "lan@example", false],
+    ["email", "lan @example.com", false],
+    ["phoneNumber", "0901234567", true],
+    ["phoneNumber", "+84 (0) 901-234-567", true],
+    ["phoneNumber", "(+84) 901.234.567", true],
+    ["phoneNumber", "12", false],
+    ["phoneNumber", "0901 abc 567", false],
+    ["phoneNumber", "0901234567890123", false],
+    ["phoneNumber", "84+901234567", false],
+    ["fullName", "   ", false],
+    ["guestCount", "0", false],
+    ["guestCount", "1.5", false],
+    ["guestCount", "", false],
+  ];
+  for (const [field, value, valid] of cases) {
+    const edited: AnonymousResponseForm = { ...form, [field]: value };
+    const invalidFields: AnonymousResponseField[] = invalidAnonymousResponseFields(edited);
+    const input: AnonymousResponseInput = toAnonymousResponseInput(edited, 0);
+    const parsed: ParseResult<AnonymousResponseInput> = parseAnonymousResponseInput(input);
+    const expectedFields: AnonymousResponseField[] = valid ? [] : [field];
+    assert.deepEqual(invalidFields, expectedFields, `${field}: ${value}`);
+    assert.equal(parsed.success, valid, `${field}: ${value}`);
+  }
+});
+
+test("the form restores every saved field, opens empty names for legacy responses and clears contacts", (): void => {
+  const saved: AnonymousResponseDto = {
+    id: "response",
+    fullName: "Cô Lan",
+    email: "lan@example.com",
+    phoneNumber: "0901234567",
+    guestCount: 3,
+    version: 2,
+    createdAt: "2027-01-01T00:00:00Z",
+    updatedAt: "2027-01-01T00:00:00Z",
+  };
+  const restored: AnonymousResponseForm = toAnonymousResponseForm(saved);
+  assert.deepEqual(restored, {
+    fullName: "Cô Lan",
+    guestCount: "3",
+    phoneNumber: "0901234567",
+    email: "lan@example.com",
+  });
+  const clearedForm: AnonymousResponseForm = { ...restored, email: "", phoneNumber: " " };
+  const cleared: AnonymousResponseInput = toAnonymousResponseInput(clearedForm, saved.version);
+  assert.deepEqual(cleared, {
+    fullName: "Cô Lan",
+    email: null,
+    phoneNumber: null,
+    guestCount: 3,
+    version: 2,
+  });
+  const legacyForm: AnonymousResponseForm = toAnonymousResponseForm({
+    ...saved,
+    fullName: null,
+    email: null,
+    phoneNumber: null,
+  });
+  const legacyInvalidFields: AnonymousResponseField[] = invalidAnonymousResponseFields(legacyForm);
+  assert.deepEqual(legacyInvalidFields, ["fullName"]);
+  const newForm: AnonymousResponseForm = toAnonymousResponseForm(null);
+  assert.deepEqual(newForm, { fullName: "", guestCount: "1", phoneNumber: "", email: "" });
+});
+
 test("anonymous counts use existing PostgreSQL limits and explicit response versions", (): void => {
   const validCounts: number[] = [1, 11, guestResponseLimits.maxGuestCount];
   const overflowingCount: number = guestResponseLimits.maxGuestCount + 1;
   const invalidCounts: unknown[] = [undefined, "2", 0, -1, 1.5, Infinity, overflowingCount];
   const invalidVersions: unknown[] = [undefined, "0", -1, 0.1, Infinity, overflowingCount];
   for (const guestCount of validCounts) {
-    const input: AnonymousResponseInput = { guestCount, version: 0 };
+    const input: AnonymousResponseInput = {
+      fullName: "Cô Lan",
+      email: null,
+      phoneNumber: null,
+      guestCount,
+      version: 0,
+    };
     const result: ParseResult<AnonymousResponseInput> = parseAnonymousResponseInput(input);
     assert.equal(result.success, true);
   }
   for (const guestCount of invalidCounts) {
     const result: ParseResult<AnonymousResponseInput> = parseAnonymousResponseInput({
+      fullName: "Cô Lan",
       guestCount,
       version: 0,
     });
@@ -67,6 +189,7 @@ test("anonymous counts use existing PostgreSQL limits and explicit response vers
   }
   for (const version of invalidVersions) {
     const result: ParseResult<AnonymousResponseInput> = parseAnonymousResponseInput({
+      fullName: "Cô Lan",
       guestCount: 1,
       version,
     });

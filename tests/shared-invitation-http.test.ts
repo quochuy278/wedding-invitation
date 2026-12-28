@@ -38,7 +38,7 @@ test("shared public reads require compatibility header and a bounded own-respons
   assert.equal(missingKey.status, 400);
 });
 
-test("anonymous writes reject foreign origins, malformed JSON and invalid counts before saving", async (testContext: TestContext): Promise<void> => {
+test("anonymous writes reject foreign origins, malformed JSON, invalid counts and invalid contacts before saving", async (testContext: TestContext): Promise<void> => {
   process.env.AUTH_ORIGIN = "https://example.invalid";
   const save: Mock<typeof sharedInvitationService.saveResponse> = testContext.mock.method(
     sharedInvitationService,
@@ -54,9 +54,16 @@ test("anonymous writes reject foreign origins, malformed JSON and invalid counts
   const foreignResponse: Response = await saveOwn(foreignRequest, context);
   assert.equal(foreignResponse.status, 403);
   headers.Origin = "https://example.invalid";
-  const invalidCount: string = JSON.stringify({ guestCount: 0, version: 0 });
+  const invalidCount: string = JSON.stringify({ fullName: "Cô Lan", guestCount: 0, version: 0 });
+  const missingName: string = JSON.stringify({ guestCount: 1, version: 0 });
+  const invalidEmail: string = JSON.stringify({
+    fullName: "Cô Lan",
+    email: "lan@",
+    guestCount: 1,
+    version: 0,
+  });
   const oversized: string = "x".repeat(8193);
-  const invalidBodies: string[] = ["{", invalidCount, oversized];
+  const invalidBodies: string[] = ["{", invalidCount, missingName, invalidEmail, oversized];
   for (const body of invalidBodies) {
     const request: Request = new Request(responsePath, { method: "PUT", headers, body });
     const response: Response = await saveOwn(request, context);

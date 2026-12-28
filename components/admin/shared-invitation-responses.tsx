@@ -27,12 +27,22 @@ type SharedInvitationResponsesProps = { code: string; timeZone: string };
 type SharedResponseRowProps = { response: AnonymousResponseDto; timeZone: string };
 
 function SharedResponseRow({ response, timeZone }: SharedResponseRowProps): ReactElement {
+  const t: ReturnType<typeof useTranslations> = useTranslations("Admin.sharedInvitations");
+
   const createdAt: string = formatLocalDateTime(response.createdAt, timeZone);
   const updatedAt: string = formatLocalDateTime(response.updatedAt, timeZone);
+  const fullName: string = response.fullName ?? t("missingName");
+  const phoneNumber: string = response.phoneNumber ?? "—";
+  const email: string = response.email ?? "—";
+
   return (
     <TableRow>
-      <TableCell className="font-mono text-xs">{response.id}</TableCell>
+      <TableCell className="min-w-40 max-w-64 whitespace-normal wrap-anywhere">
+        {fullName}
+      </TableCell>
       <TableCell>{response.guestCount}</TableCell>
+      <TableCell>{phoneNumber}</TableCell>
+      <TableCell className="min-w-40 max-w-64 whitespace-normal wrap-anywhere">{email}</TableCell>
       <TableCell>{createdAt}</TableCell>
       <TableCell>{updatedAt}</TableCell>
     </TableRow>
@@ -58,10 +68,12 @@ export function SharedInvitationResponses({
   const showRegistrations: boolean = Boolean(registrations) && !query.isError;
   const noResponses: boolean = registrations?.items.length === 0;
   const title: string = t("registrations");
-  const anonymousHint: string = t("anonymousHint");
+  const registrationsHint: string = t("registrationsHint");
   const refreshLabel: string = t("refresh");
-  const referenceLabel: string = t("reference");
+  const representativeLabel: string = t("representative");
   const guestsLabel: string = t("guests");
+  const phoneNumberLabel: string = t("phoneNumber");
+  const emailLabel: string = t("email");
   const createdLabel: string = t("createdAt");
   const updatedLabel: string = t("updatedAt");
   const emptyLabel: string = t("noResponses");
@@ -86,7 +98,7 @@ export function SharedInvitationResponses({
         <CardTitle>{title}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        <p className="text-sm text-muted-foreground">{anonymousHint}</p>
+        <p className="text-sm text-muted-foreground">{registrationsHint}</p>
         <Button variant="outline" disabled={query.isFetching} onClick={handleRefresh}>
           {refreshLabel}
         </Button>
@@ -103,8 +115,10 @@ export function SharedInvitationResponses({
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>{referenceLabel}</TableHead>
+                    <TableHead>{representativeLabel}</TableHead>
                     <TableHead>{guestsLabel}</TableHead>
+                    <TableHead>{phoneNumberLabel}</TableHead>
+                    <TableHead>{emailLabel}</TableHead>
                     <TableHead>{createdLabel}</TableHead>
                     <TableHead>{updatedLabel}</TableHead>
                   </TableRow>
