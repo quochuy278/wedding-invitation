@@ -55,7 +55,7 @@ export function parseCreateInvitationInput(value: unknown): ParseResult<CreateIn
     return { success: false, errors: [{ field: "body", message: "Must be a JSON object." }] };
   const errors: ApiErrorDetail[] = [];
   const guestName = textField(value, "guestName", errors, 200);
-  const email = textField(value, "email", errors, 254).toLowerCase();
+  const email: string | null = textField(value, "email", errors, 254, false).toLowerCase() || null;
   const phoneNumber = textField(value, "phoneNumber", errors, 50, false) || null;
   const addressId: string = textField(
     value,
@@ -72,7 +72,7 @@ export function parseCreateInvitationInput(value: unknown): ParseResult<CreateIn
     false,
   );
   const personalMessage: string | null = personalMessageText || null;
-  const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  const validEmail: boolean = email === null || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
   if (value.isTest !== undefined && typeof value.isTest !== "boolean") {
     errors.push({ field: "isTest", message: "Must be a boolean." });
   }

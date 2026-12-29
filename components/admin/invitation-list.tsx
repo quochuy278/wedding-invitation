@@ -8,6 +8,7 @@ import {
   EllipsisIcon,
   ListChecksIcon,
   LoaderCircleIcon,
+  Share2Icon,
   UsersIcon,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -53,6 +54,7 @@ import { formatLocalDate } from "@/shared/utils/date";
 import { type InvitationFilters, InvitationFiltersDialog } from "./invitation-filters-dialog";
 import { InvitationNoteDialog } from "./invitation-note-dialog";
 import { InvitationWishDialog } from "./invitation-wish-dialog";
+import { PersonalInvitationShareDialog } from "./personal-invitation-share-dialog";
 import { SharedInvitationRow } from "./shared-invitation-row";
 
 const pageSizeOptions = [5, 10, invitationPaginationDefaults.pageSize, 50] as const;
@@ -70,7 +72,7 @@ const columnKeys = [
   "actions",
 ] as const;
 
-type WishDialogSelection = {
+type GuestDialogSelection = {
   code: string;
   guestName: string;
   triggerId: string;
@@ -98,12 +100,14 @@ export function InvitationList(): ReactElement {
   const t = useTranslations("Admin.invitations");
   const wishesT = useTranslations("Admin.wishes");
   const sharedT = useTranslations("Admin.sharedInvitations");
+  const sharingT = useTranslations("Admin.personalSharing");
   const errorT = useTranslations("ApiErrors");
   const paginationT = useTranslations("Ui.pagination");
   const [page, setPage] = useState<number>(invitationPaginationDefaults.page);
   const [pageSize, setPageSize] = useState<number>(invitationPaginationDefaults.pageSize);
   const [filters, setFilters] = useState<InvitationFilters>({});
-  const [wishDialog, setWishDialog] = useState<WishDialogSelection | null>(null);
+  const [wishDialog, setWishDialog] = useState<GuestDialogSelection | null>(null);
+  const [shareDialog, setShareDialog] = useState<GuestDialogSelection | null>(null);
   const [noteDialog, setNoteDialog] = useState<NoteDialogSelection | null>(null);
   const { timeZone, kind, ...listFilters } = filters;
   const queryParams: InvitationListParams = {
@@ -212,6 +216,10 @@ export function InvitationList(): ReactElement {
     setWishDialog((selection) => selection && { ...selection, open });
   }
 
+  function handleShareDialogOpenChange(open: boolean): void {
+    setShareDialog((selection) => selection && { ...selection, open });
+  }
+
   function handleNoteDialogOpenChange(open: boolean): void {
     setNoteDialog((selection) => selection && { ...selection, open });
   }
@@ -294,12 +302,16 @@ export function InvitationList(): ReactElement {
 
   function renderInvitation(invitation: InvitationListItemDto): ReactElement {
     const phoneNumber: string = invitation.phoneNumber ?? "—";
+    const email: string = invitation.email ?? "—";
+    const hasEmail: boolean = invitation.email !== null;
     const statusBadge: ReactElement = renderStatus(invitation.status);
     const updatedAt: string = formatLocalDate(invitation.updatedAt, timeZone);
     const emailStatus = invitation.emailStatus ?? "untracked";
     const resendDisabled = !invitation.canResendEmail || resendEmail.isPending;
     const resendFailed = resendEmail.isError && resendEmail.variables === invitation.code;
     const triggerId: string = `invitation-actions-${invitation.id}`;
+    const shareTriggerId: string = `invitation-share-${invitation.id}`;
+    const shareActionLabel: string = sharingT("openFor", { name: invitation.guestName });
     const noteTriggerId: string = `invitation-note-${invitation.id}`;
     const actionLabel: string = t("actionsFor", { name: invitation.guestName });
     const viewWishesLabel: string = wishesT("viewFor", { name: invitation.guestName });
@@ -314,6 +326,15 @@ export function InvitationList(): ReactElement {
         revision: (previous?.revision ?? 0) + 1,
         finalFocus: () => document.getElementById(sourceId) ?? document.getElementById(triggerId),
       }));
+    }
+
+    function handleShare(): void {
+      setShareDialog({
+        code: invitation.code,
+        guestName: invitation.guestName,
+        triggerId: shareTriggerId,
+        open: true,
+      });
     }
 
     function handleViewWishes(): void {
@@ -350,10 +371,21 @@ export function InvitationList(): ReactElement {
         <TableCell className="min-w-44 max-w-64 whitespace-normal wrap-anywhere">
           <p className="font-medium">{invitation.guestName}</p>
           <p className="text-xs text-muted-foreground">{phoneNumber}</p>
+          {invitation.canShare && (
+            <Button
+              id={shareTriggerId}
+              type="button"
+              variant="outline"
+              aria-label={shareActionLabel}
+              onClick={handleShare}
+              className="mt-2 h-11 px-3 text-base"
+            >
+              <Share2Icon aria-hidden="true" />
+              {sharingT("open")}
+            </Button>
+          )}
         </TableCell>
-        <TableCell className="min-w-52 max-w-64 whitespace-normal wrap-anywhere">
-          {invitation.email}
-        </TableCell>
+        <TableCell className="min-w-52 max-w-64 whitespace-normal wrap-anywhere">{email}</TableCell>
         <TableCell>
           <span className="font-mono text-xs">{invitation.code}</span>
         </TableCell>
@@ -370,14 +402,18 @@ export function InvitationList(): ReactElement {
         <TableCell className="text-center">{invitation.guestCount}</TableCell>
         <TableCell className="text-muted-foreground">{updatedAt}</TableCell>
         <TableCell className="max-w-48 whitespace-normal">
-          <Badge
-            className="h-auto whitespace-normal"
-            variant={
-              emailStatus === "failed" || emailStatus === "bounced" ? "destructive" : "outline"
-            }
-          >
-            {t(`email.${emailStatus}`)}
-          </Badge>
+          {hasEmail ? (
+            <Badge
+              className="h-auto whitespace-normal"
+              variant={
+                emailStatus === "failed" || emailStatus === "bounced" ? "destructive" : "outline"
+              }
+            >
+              {t(`email.${emailStatus}`)}
+            </Badge>
+          ) : (
+            <span className="text-muted-foreground">{t("email.notSent")}</span>
+          )}
           {invitation.emailError === "configuration" && (
             <p className="mt-1 text-xs text-muted-foreground">{t("email.configuration")}</p>
           )}
@@ -429,9 +465,11 @@ export function InvitationList(): ReactElement {
               <DropdownMenuItem onClick={() => openNoteDialog(triggerId)}>
                 {noteActionLabel}
               </DropdownMenuItem>
-              <DropdownMenuItem disabled={resendDisabled} onClick={handleResendEmail}>
-                {t("email.resend")}
-              </DropdownMenuItem>
+              {hasEmail && (
+                <DropdownMenuItem disabled={resendDisabled} onClick={handleResendEmail}>
+                  {t("email.resend")}
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem
                 disabled={Boolean(invitation.voidedAt) || management.isPending}
                 onClick={handleToggleTest}
@@ -649,6 +687,15 @@ export function InvitationList(): ReactElement {
           triggerId={wishDialog.triggerId}
           open={wishDialog.open}
           onOpenChange={handleWishDialogOpenChange}
+        />
+      )}
+      {shareDialog && (
+        <PersonalInvitationShareDialog
+          code={shareDialog.code}
+          guestName={shareDialog.guestName}
+          triggerId={shareDialog.triggerId}
+          open={shareDialog.open}
+          onOpenChange={handleShareDialogOpenChange}
         />
       )}
       {noteDialog && (

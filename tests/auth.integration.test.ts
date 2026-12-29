@@ -96,7 +96,7 @@ after(async (): Promise<void> => {
 
 async function loginAdmin(): Promise<AuthResult> {
   const result: AuthResult | null = await login({
-    email: fixtures.admin.email,
+    email: fixtures.admin.email ?? "",
     password: fixtures.password,
   });
   assert.ok(result);
@@ -107,12 +107,18 @@ test("guest defaults remain level 1 and no password or phone is required", async
   assert.equal(fixtures.guest.level, UserLevel.Guest);
   assert.equal(fixtures.guest.password_hash, null);
   assert.equal(fixtures.guest.phone_number, null);
-  assert.equal(await login({ email: fixtures.guest.email, password: fixtures.password }), null);
   assert.equal(
-    await login({ email: fixtures.noPasswordAdmin.email, password: fixtures.password }),
+    await login({ email: fixtures.guest.email ?? "", password: fixtures.password }),
     null,
   );
-  assert.equal(await login({ email: fixtures.admin.email, password: "incorrect-password" }), null);
+  assert.equal(
+    await login({ email: fixtures.noPasswordAdmin.email ?? "", password: fixtures.password }),
+    null,
+  );
+  assert.equal(
+    await login({ email: fixtures.admin.email ?? "", password: "incorrect-password" }),
+    null,
+  );
 });
 
 test("login stores only a refresh hash and returns a limited user DTO", async (): Promise<void> => {
@@ -179,7 +185,10 @@ test("current user level, soft deletion and database session expiry are enforced
     data: { level: UserLevel.Admin, deleted_at: adminDeletedAt },
   });
   assert.equal(await getSession(result.tokens.accessToken), null);
-  assert.equal(await login({ email: fixtures.admin.email, password: fixtures.password }), null);
+  assert.equal(
+    await login({ email: fixtures.admin.email ?? "", password: fixtures.password }),
+    null,
+  );
   await prisma.user.update({ where: { id: fixtures.admin.id }, data: { deleted_at: null } });
   const claims: TokenClaims | null = await verifyToken(
     result.tokens.accessToken,
@@ -285,7 +294,7 @@ test("HTTP login, cookies, refresh, logout and public access", {
     401,
   );
   const signedIn: Response = await request("/api/auth/login", "POST", {
-    email: fixtures.admin.email,
+    email: fixtures.admin.email ?? "",
     password: fixtures.password,
   });
   assert.equal(signedIn.status, 200);

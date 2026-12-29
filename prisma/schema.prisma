@@ -11,7 +11,8 @@ model User {
   id            String       @id @default(cuid())
   full_name     String
   phone_number  String?      @unique
-  email         String       @unique
+  // Optional for guests. A raw SQL check keeps it required for administrators.
+  email         String?      @unique
   level         Int          @default(1)
   password_hash String?
   created_at    DateTime     @default(now()) @db.Timestamptz(3)

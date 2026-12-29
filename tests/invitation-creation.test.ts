@@ -169,7 +169,7 @@ test("venue validation requires structured details and valid calendar dates and 
   assert.equal(parseCreateAddressInput([]).success, false);
 });
 
-test("invitation validation normalizes email and rejects missing contacts, venue and deadline", () => {
+test("invitation validation normalizes email and rejects invalid contacts, venue and deadline", () => {
   const input = {
     guestName: "  An  ",
     email: " AN@EXAMPLE.COM ",
@@ -200,6 +200,28 @@ test("invitation validation normalizes email and rejects missing contacts, venue
     assert.equal(parseCreateInvitationInput({ ...input, ...invalid }).success, false);
   }
   assert.equal(parseCreateInvitationInput(null).success, false);
+});
+
+test("invitation validation needs only a guest name and accepts empty contacts", () => {
+  const input = {
+    guestName: "Cô Lan và gia đình",
+    addressId: "venue-1",
+    expiresAt: "2027-06-01T12:00:00Z",
+  };
+  for (const contacts of [
+    {},
+    { email: null, phoneNumber: null },
+    { email: "", phoneNumber: "" },
+    { email: "  ", phoneNumber: "  " },
+  ]) {
+    assert.deepEqual(parseCreateInvitationInput({ ...input, ...contacts }), {
+      success: true,
+      data: { ...input, email: null, phoneNumber: null, personalMessage: null },
+    });
+  }
+  for (const invalid of [{ email: "cô lan" }, { email: 123 }, { guestName: "  " }]) {
+    assert.equal(parseCreateInvitationInput({ ...input, ...invalid }).success, false);
+  }
 });
 
 test("venue time conversion uses the selected zone and rejects nonexistent DST times", () => {

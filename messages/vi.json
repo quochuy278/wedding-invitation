@@ -236,23 +236,20 @@
       "formTitle": "Thông tin khách mời",
       "formDescription": "Lưu thông tin khách, địa điểm và hạn phản hồi để tạo mã thiệp riêng.",
       "guestName": "Tên khách mời",
-      "guestNamePlaceholder": "Ví dụ: Nguyễn Văn An",
+      "guestNamePlaceholder": "Ví dụ: Cô Lan và gia đình",
       "phone": "Số điện thoại (không bắt buộc)",
       "phonePlaceholder": "090 123 4567",
-      "email": "Email",
+      "email": "Email (không bắt buộc)",
       "emailPlaceholder": "khachmoi@example.com",
-      "emailHint": "Email được lưu cùng khách mời để chuẩn bị gửi thiệp sau này.",
+      "emailHint": "Có email thì hệ thống tự gửi thiệp. Để trống nếu bạn tự gửi link qua Zalo hoặc Messenger.",
       "responseDeadline": "Hạn phản hồi — ngày giờ",
-      "personalMessage": "Lời nhắn riêng",
-      "messagePlaceholder": "Viết một lời nhắn ngắn dành riêng cho khách mời…",
-      "messageHint": "Lời nhắn sẽ xuất hiện trong thiệp mời của khách.",
+      "personalMessage": "Lời nhắn riêng (không bắt buộc)",
+      "messageHint": "Để trống thì thiệp hiện câu gợi ý trong ô.",
       "reset": "Xóa nội dung",
-      "create": "Tạo mã thiệp mời",
+      "create": "Tạo thiệp mời",
       "previewTitle": "Thông tin thiệp",
       "previewDescription": "Mã và đường dẫn xuất hiện sau khi lưu thiệp thành công.",
       "previewCode": "Mã thiệp",
-      "preview": "Xem thiệp",
-      "copyLink": "Sao chép link",
       "address": "Địa điểm tổ chức",
       "chooseAddress": "Chọn địa điểm",
       "createAddress": "Tạo địa điểm mới",
@@ -260,16 +257,17 @@
       "noAddresses": "Bạn cần tạo địa điểm tổ chức trước khi tạo thiệp.",
       "retry": "Thử lại",
       "creating": "Đang tạo thiệp…",
-      "created": "Đã lưu thiệp mời",
-      "copied": "Đã sao chép",
-      "copyFailed": "Chưa thể sao chép. Bạn có thể mở thiệp và sao chép đường dẫn.",
+      "created": "Đã tạo thiệp mời",
       "contactConflict": "Email hoặc số điện thoại này đã thuộc về một khách / tài khoản khác.",
       "duplicateInvitation": "Khách này đã có thiệp mời cho địa điểm đã chọn.",
-      "duplicateContact": "Thông tin liên hệ này đã được sử dụng.",
+      "duplicateContact": "Thông tin này đã thuộc về khách khác. Kiểm tra lại hoặc để trống.",
       "invalidDeadline": "Nhập ngày giờ hợp lệ trong tương lai.",
       "invalidAddress": "Địa điểm không còn tồn tại. Vui lòng chọn lại.",
       "invalidField": "Kiểm tra lại thông tin của trường này.",
-      "timezoneHint": "Thời gian theo múi giờ {timezone}."
+      "timezoneHint": "Thời gian theo múi giờ {timezone}.",
+      "createdWithEmail": "Email mời được gửi tự động; trạng thái gửi nằm trong danh sách thiệp. Bạn cũng có thể gửi link bên dưới cho khách.",
+      "createdWithoutEmail": "Gửi link bên dưới cho khách qua Zalo hoặc Messenger.",
+      "createNext": "Tạo thiệp tiếp theo"
     },
     "invitations": {
       "management": {
@@ -354,7 +352,8 @@
         "configuration": "Cần kiểm tra cấu hình gửi email.",
         "resend": "Gửi lại email",
         "confirmResend": "Khách có thể đã nhận email mời. Bạn muốn gửi lại email cho khách này?",
-        "retryError": "Không thể thực hiện yêu cầu gửi lại."
+        "retryError": "Không thể thực hiện yêu cầu gửi lại.",
+        "notSent": "Không gửi email"
       },
       "rowsPerPage": "Số thiệp riêng mỗi trang",
       "range": "Hiển thị {from}–{to} trong tổng số {total} thiệp riêng"
@@ -477,6 +476,19 @@
       "conflict": "Email hoặc số điện thoại đã được sử dụng. Vui lòng kiểm tra lại.",
       "invalidField": "Vui lòng kiểm tra thông tin này.",
       "invalidPassword": "Mật khẩu phải có từ 12 đến 1024 ký tự."
+    },
+    "personalSharing": {
+      "open": "Gửi thiệp",
+      "openFor": "Gửi thiệp cho {name}",
+      "dialogTitle": "Thiệp mời {name}",
+      "hint": "Link này dành riêng cho khách. Gửi qua Zalo hoặc Messenger.",
+      "link": "Link thiệp mời",
+      "share": "Chia sẻ",
+      "shareTitle": "Thiệp mời cưới Huy & Phụng",
+      "copyLink": "Sao chép link",
+      "preview": "Xem thiệp",
+      "copied": "Đã sao chép. Bạn có thể dán vào Zalo hoặc Messenger để gửi.",
+      "copyFailed": "Chưa sao chép được. Bạn hãy nhấn giữ vào link bên trên để sao chép."
     }
   },
   "Error": {

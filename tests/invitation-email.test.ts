@@ -108,6 +108,15 @@ test("email content escapes personal data, preserves the venue and uses its time
   assert.ok(content.textContent.includes("https://wedding.example.invalid/invitation/ABC123"));
 });
 
+test("a guest without an email never reaches Brevo", async (context) => {
+  const request = context.mock.method(globalThis, "fetch");
+  await assert.rejects(
+    brevoService.sendInvitation({ ...invitation, email: null }),
+    (error: unknown) => error instanceof BrevoEmailError && error.code === "recipient",
+  );
+  assert.equal(request.mock.callCount(), 0);
+});
+
 test("configuration fails before calling Brevo for missing credentials or unsafe URL schemes", async (context) => {
   const request = context.mock.method(globalThis, "fetch");
   const invalidSettings: [keyof typeof settings, string][] = [

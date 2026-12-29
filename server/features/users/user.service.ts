@@ -26,12 +26,12 @@ export async function createUser(input: CreateUserInput): Promise<UserDto> {
         level: input.level,
         password_hash: passwordHash,
       },
-      select: { id: true, full_name: true, email: true, phone_number: true, level: true },
+      select: { id: true, full_name: true, phone_number: true, level: true },
     });
     return {
       id: user.id,
       fullName: user.full_name,
-      email: user.email,
+      email: input.email,
       phoneNumber: user.phone_number,
       level: user.level,
     };

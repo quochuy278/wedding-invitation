@@ -13,7 +13,10 @@ import { InvitationCreationError } from "@/server/features/invitations/invitatio
 import { invitationService } from "@/server/features/invitations/invitation.service";
 import { invitationCodeGenerator } from "@/server/features/invitations/invitation-code";
 import { invitationEmailService } from "@/server/features/invitations/invitation-email.service";
+import { invitationTicketService } from "@/server/features/invitations/invitation-ticket.service";
+import { rsvpService } from "@/server/features/rsvps/rsvp.service";
 import { createUser, UserContactConflict } from "@/server/features/users/user.service";
+import { wishService } from "@/server/features/wishes/wish.service";
 import type { AddressDto, CreateAddressInput } from "@/shared/contracts/address";
 import { UserLevel } from "@/shared/contracts/auth";
 import { guestApiHeaders } from "@/shared/contracts/guest-api";
@@ -53,7 +56,7 @@ const venueInput: CreateAddressInput = {
   eventTimeZone: "Asia/Ho_Chi_Minh",
 };
 
-function invitationInput(label: string): CreateInvitationInput {
+function invitationInput(label: string): CreateInvitationInput & { email: string } {
   const email = `create-${label}-${runId}@example.invalid`;
   emails.push(email);
   return {
@@ -64,6 +67,24 @@ function invitationInput(label: string): CreateInvitationInput {
     expiresAt: now().add(1, "day").toISOString(),
     personalMessage: "Hẹn gặp bạn ở sảnh Hoa Sen!",
   };
+}
+
+function linkOnlyInput(
+  guestName: string,
+  phoneNumber: string | null = null,
+): CreateInvitationInput {
+  return { ...invitationInput("link-only"), guestName, email: null, phoneNumber };
+}
+
+// Guests without an email cannot be found by address during cleanup, so record their IDs.
+async function trackGuest(created: CreatedInvitationDto): Promise<string> {
+  const { user_id: userId } = await prisma.invitation.findUniqueOrThrow({
+    where: { id: created.id },
+    select: { user_id: true },
+  });
+  assert.ok(userId);
+  userIds.push(userId);
+  return userId;
 }
 
 async function createCookie(level: UserLevel): Promise<string> {
@@ -401,6 +422,115 @@ test("admins can resend accepted emails and recover stale attempts without overl
   assert.equal(send.mock.callCount(), 2);
 });
 
+test("guests without contacts get separate links under the same name and no email", async () => {
+  const guestName = "Cô Lan và gia đình";
+  const sendCount = emailSender.mock.callCount();
+  const first = await invitationService.create(linkOnlyInput(guestName));
+  const firstGuestId = await trackGuest(first);
+  const second = await invitationService.create(linkOnlyInput(guestName));
+  const secondGuestId = await trackGuest(second);
+  assert.notEqual(first.code, second.code);
+  assert.notEqual(firstGuestId, secondGuestId);
+  assert.equal(first.email, null);
+
+  const list = await invitationService.list({ page: 1, pageSize: 100 });
+  const item = list.items.find((item) => item.code === first.code);
+  assert.equal(item?.email, null);
+  assert.equal(item?.phoneNumber, null);
+  assert.equal(item?.emailStatus, null);
+  assert.equal(item?.emailError, null);
+  assert.equal(item?.canShare, true);
+  assert.equal(item?.canResendEmail, false);
+  assert.equal(await invitationEmailService.send(first.code, true), false);
+  assert.equal(emailSender.mock.callCount(), sendCount);
+  const stored = await prisma.invitation.findUniqueOrThrow({ where: { id: first.id } });
+  assert.equal(stored.email_status, null);
+  assert.equal(stored.email_attempt_id, null);
+
+  // An email guest created afterwards must not be matched to a guest without one.
+  const withEmail = await invitationService.create({ ...invitationInput("after-link"), guestName });
+  assert.notEqual(await trackGuest(withEmail), firstGuestId);
+  assert.equal(emailSender.mock.callCount(), sendCount + 1);
+});
+
+test("a guest without contacts can respond, send a wish and check in once", async () => {
+  const created = await invitationService.create(linkOnlyInput("Cô Lan và gia đình"));
+  await trackGuest(created);
+  assert.equal(
+    (await invitationService.getByCode(created.code))?.guest.fullName,
+    "Cô Lan và gia đình",
+  );
+  await rsvpService.create({ code: created.code, attendance: "yes", guestCount: 3 });
+  await wishService.create({ code: created.code, content: "Chúc hai cháu hạnh phúc!" });
+  const ticket = await invitationTicketService.getByCode(created.code);
+  assert.ok(ticket);
+  assert.equal(ticket.invitation.guestCount, 3);
+  assert.equal(ticket.invitation.wishes.length, 1);
+  const checkedIn = await invitationTicketService.verifyForAdmin(ticket.qrValue);
+  assert.equal(checkedIn.isValid, true);
+  assert.equal((await invitationService.getByCode(created.code))?.status, "attended");
+});
+
+test("voided and expired invitations cannot be shared from the list", async () => {
+  const created = await invitationService.create(linkOnlyInput("Share eligibility"));
+  await trackGuest(created);
+  const canShare = async (): Promise<boolean | undefined> => {
+    const list = await invitationService.list({ page: 1, pageSize: 100, category: "all" });
+    return list.items.find((item) => item.code === created.code)?.canShare;
+  };
+  assert.equal(await canShare(), true);
+  await prisma.invitation.update({
+    where: { id: created.id },
+    data: { expires_at: now().subtract(1, "minute").toDate() },
+  });
+  assert.equal(await canShare(), false);
+  await prisma.invitation.update({
+    where: { id: created.id },
+    data: { expires_at: now().add(1, "day").toDate(), voided_at: now().toDate() },
+  });
+  assert.equal(await canShare(), false);
+});
+
+test("a phone without an email reuses only the guest with the same name", async () => {
+  const phoneNumber = `phone-${runId}`;
+  const input = linkOnlyInput("Chú Ba", phoneNumber);
+  const first = await invitationService.create(input);
+  const guestId = await trackGuest(first);
+  const second = await invitationService.create({ ...input, addressId: legacyId });
+  assert.equal(await trackGuest(second), guestId);
+
+  const rejects = async (
+    attempt: CreateInvitationInput,
+    reason: InvitationCreationError["reason"],
+    fields: string[],
+  ): Promise<void> => {
+    await assert.rejects(invitationService.create(attempt), (error: unknown) => {
+      assert.ok(error instanceof InvitationCreationError);
+      assert.equal(error.reason, reason);
+      assert.deepEqual(error.fields, fields);
+      return true;
+    });
+  };
+  await rejects(input, "duplicateInvitation", ["addressId"]);
+  await rejects({ ...input, guestName: "Cô Tư" }, "contactConflict", ["phoneNumber"]);
+  const { email } = invitationInput("phone-owner");
+  await rejects({ ...input, email }, "contactConflict", ["phoneNumber"]);
+  assert.equal(await prisma.user.count({ where: { phone_number: phoneNumber } }), 1);
+});
+
+test("the database requires an email for administrators only", async () => {
+  await assert.rejects(
+    prisma.user.create({ data: { full_name: "Admin without email", level: UserLevel.Admin } }),
+    /users_admin_email_check/,
+  );
+  const guest = await prisma.user.create({ data: { full_name: "Guest without email" } });
+  userIds.push(guest.id);
+  await assert.rejects(
+    prisma.user.update({ where: { id: guest.id }, data: { level: UserLevel.Admin } }),
+    /users_admin_email_check/,
+  );
+});
+
 test("repeated code collisions stop retrying and roll back the guest", async (context) => {
   const existing = await invitationService.create(invitationInput("collision-exhausted-existing"));
   const generate = context.mock.method(invitationCodeGenerator, "generate", () => existing.code);
@@ -488,6 +618,37 @@ test("HTTP creation requires an admin session and trusted origin, and validates 
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("cache-control"), "no-store");
   assert.ok(response.headers.get("vary")?.includes("Cookie"));
+});
+
+test("HTTP creates a link for a guest without contacts and refuses to email it", {
+  skip: !process.env.AUTH_TEST_BASE_URL,
+}, async () => {
+  const baseUrl = process.env.AUTH_TEST_BASE_URL ?? "http://localhost:3000";
+  const headers = {
+    Cookie: adminCookie,
+    Origin: new URL(baseUrl).origin,
+    "Content-Type": "application/json",
+  };
+  const guestName = "Cô Lan và gia đình";
+  const response = await fetch(`${baseUrl}/api/invitations`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ ...linkOnlyInput(guestName), personalMessage: null }),
+  });
+  assert.equal(response.status, 201);
+  const { data: created }: { data: CreatedInvitationDto } = await response.json();
+  await trackGuest(created);
+  assert.equal(created.email, null);
+  const resend = await fetch(`${baseUrl}/api/invitation-email/${created.code}`, {
+    method: "POST",
+    headers,
+  });
+  assert.equal(resend.status, 409);
+  const page = await fetch(`${baseUrl}/invitation/${created.code}`);
+  assert.equal(page.status, 200);
+  const html = await page.text();
+  assert.ok(html.includes(guestName));
+  assert.ok(html.includes("Sự hiện diện của bạn"));
 });
 
 test("HTTP creates a venue then invitation and renders its real address and guest", {

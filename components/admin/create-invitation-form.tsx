@@ -1,8 +1,16 @@
 "use client";
 
+import { PlusIcon } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { type ChangeEvent, type FormEvent, type ReactElement, useEffect, useState } from "react";
+import {
+  type ChangeEvent,
+  type FormEvent,
+  type ReactElement,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -19,6 +27,11 @@ import { AddressSummary } from "./address-summary";
 import { AdminDateTimeField } from "./date-time-field";
 import { AdminFormField } from "./form-field";
 import { formText, formTimestamp, hasFieldError } from "./form-values";
+import { PersonalInvitationSharing } from "./personal-invitation-sharing";
+
+type DeadlineInput = { date: string; hour: string; minute: string };
+
+const defaultDeadline: DeadlineInput = { date: "15/01/2027", hour: "23", minute: "59" };
 
 export function CreateInvitationForm({
   initialAddressId,
@@ -26,13 +39,16 @@ export function CreateInvitationForm({
   initialAddressId: string;
 }): ReactElement {
   const t = useTranslations("Admin.createInvitation");
+  const noteT = useTranslations("Invitation.note");
   const apiErrors = useTranslations("ApiErrors");
   const addresses = useAddresses();
   const mutation = useCreateInvitation();
   const [selectedAddressId, setSelectedAddressId] = useState(initialAddressId);
   const [timezone, setTimezone] = useState("");
   const [dateTimeKey, setDateTimeKey] = useState(0);
-  const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "failed">("idle");
+  const [deadline, setDeadline] = useState<DeadlineInput>(defaultDeadline);
+  const guestNameInput = useRef<HTMLInputElement>(null);
+  const continuing = useRef<boolean>(false);
   const items = addresses.data?.items ?? [];
   const selectedAddress = items.find((address) => address.id === selectedAddressId);
   const created = mutation.data;
@@ -58,15 +74,23 @@ export function CreateInvitationForm({
         : apiErrors(mutation.error.code)
     : null;
   const timezoneHint = timezone ? t("timezoneHint", { timezone }) : undefined;
-  const previewHref = created ? `/invitation/${encodeURIComponent(created.code)}` : "";
-  const copyLabel = copyStatus === "copied" ? t("copied") : t("copyLink");
-  const copyError = copyStatus === "failed" ? t("copyFailed") : null;
+  const defaultMessage: string = `${noteT("lineOne")} ${noteT("lineTwo")} ${noteT("lineThree")}`;
+  const summaryTitle: string = created ? t("created") : t("previewTitle");
+  const summaryDescription: string = created
+    ? t(created.email ? "createdWithEmail" : "createdWithoutEmail")
+    : t("previewDescription");
   const empty = !created && !loadingAddresses && !addresses.isError && !hasAddresses;
 
   useEffect(() => {
     const browserTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     setTimezone(browserTimezone);
   }, []);
+
+  useEffect(() => {
+    if (!showForm || !continuing.current) return;
+    continuing.current = false;
+    guestNameInput.current?.focus();
+  }, [showForm]);
 
   function fieldError(name: string): string | undefined {
     const invalid = hasFieldError(mutation.error, name);
@@ -99,35 +123,36 @@ export function CreateInvitationForm({
     const data = new FormData(event.currentTarget);
     const input: CreateInvitationInput = {
       guestName: formText(data, "guestName"),
-      email: formText(data, "email"),
+      email: formText(data, "email") || null,
       phoneNumber: formText(data, "phoneNumber") || null,
       addressId: selectedAddressId,
       expiresAt: formTimestamp(data, "expiresAt"),
       personalMessage: formText(data, "personalMessage") || null,
       isTest: data.has("isTest"),
     };
+    setDeadline({
+      date: formText(data, "expiresAt-date"),
+      hour: formText(data, "expiresAt-hour"),
+      minute: formText(data, "expiresAt-minute"),
+    });
     mutation.mutate(input);
   }
 
   function handleReset(): void {
     mutation.reset();
     setSelectedAddressId(initialAddressId);
-    setCopyStatus("idle");
+    setDeadline(defaultDeadline);
     setDateTimeKey((key) => key + 1);
+  }
+
+  // The venue and deadline stay in state; the form remounts with empty guest fields.
+  function handleCreateNext(): void {
+    continuing.current = true;
+    mutation.reset();
   }
 
   function handleRetryAddresses(): void {
     void addresses.refetch();
-  }
-
-  async function handleCopyLink(): Promise<void> {
-    const invitationUrl = new URL(previewHref, window.location.origin).href;
-    try {
-      await navigator.clipboard.writeText(invitationUrl);
-      setCopyStatus("copied");
-    } catch {
-      setCopyStatus("failed");
-    }
   }
 
   const guestNameError = fieldError("guestName");
@@ -178,51 +203,42 @@ export function CreateInvitationForm({
               </CardHeader>
               <CardContent>
                 <form onSubmit={handleSubmit} onReset={handleReset}>
-                  <fieldset disabled={disabled} className="min-w-0">
+                  <fieldset
+                    disabled={disabled}
+                    className="min-w-0 [&_[data-slot=field-description]]:text-base [&_[data-slot=field-label]]:text-base [&_[data-slot=input]]:h-11 [&_[data-slot=native-select]]:h-11! [&_[data-slot=native-select]]:text-base [&_[data-slot=popover-trigger]]:size-11"
+                  >
                     <FieldGroup>
-                      <Field orientation="horizontal">
-                        <div className="flex-1 space-y-1">
-                          <FieldLabel htmlFor="isTest">{t("isTest")}</FieldLabel>
-                          <FieldDescription id="isTest-hint">{t("testHint")}</FieldDescription>
-                        </div>
-                        <Switch
-                          id="isTest"
-                          name="isTest"
-                          aria-describedby="isTest-hint"
-                          disabled={disabled}
-                        />
-                      </Field>
+                      <AdminFormField
+                        ref={guestNameInput}
+                        name="guestName"
+                        label={t("guestName")}
+                        placeholder={t("guestNamePlaceholder")}
+                        autoComplete="off"
+                        required
+                        maxLength={200}
+                        error={guestNameError}
+                      />
                       <div className="grid gap-5 sm:grid-cols-2">
                         <AdminFormField
-                          name="guestName"
-                          label={t("guestName")}
-                          placeholder={t("guestNamePlaceholder")}
-                          autoComplete="name"
-                          required
-                          maxLength={200}
-                          error={guestNameError}
+                          name="email"
+                          label={t("email")}
+                          placeholder={t("emailPlaceholder")}
+                          hint={t("emailHint")}
+                          autoComplete="off"
+                          type="email"
+                          maxLength={254}
+                          error={emailError}
                         />
                         <AdminFormField
                           name="phoneNumber"
                           label={t("phone")}
                           placeholder={t("phonePlaceholder")}
-                          autoComplete="tel"
+                          autoComplete="off"
                           type="tel"
                           maxLength={50}
                           error={phoneError}
                         />
                       </div>
-                      <AdminFormField
-                        name="email"
-                        label={t("email")}
-                        placeholder={t("emailPlaceholder")}
-                        hint={t("emailHint")}
-                        autoComplete="email"
-                        type="email"
-                        required
-                        maxLength={254}
-                        error={emailError}
-                      />
                       <Field data-invalid={addressInvalid}>
                         <FieldLabel htmlFor="addressId">{t("address")}</FieldLabel>
                         <NativeSelect
@@ -249,9 +265,9 @@ export function CreateInvitationForm({
                       <AdminDateTimeField
                         key={dateTimeKey}
                         name="expiresAt"
-                        defaultDate="15/01/2027"
-                        defaultHour="23"
-                        defaultMinute="59"
+                        defaultDate={deadline.date}
+                        defaultHour={deadline.hour}
+                        defaultMinute={deadline.minute}
                         label={t("responseDeadline")}
                         hint={timezoneHint}
                         disabled={disabled}
@@ -262,13 +278,27 @@ export function CreateInvitationForm({
                         <Textarea
                           id="personalMessage"
                           name="personalMessage"
-                          defaultValue="Tụi mình rất mong có bạn trong ngày đặc biệt này. Đến chung vui, nâng ly và chụp cùng tụi mình một tấm hình thật đẹp nhé! ❤️"
-                          placeholder={t("messagePlaceholder")}
+                          aria-describedby="personalMessage-hint"
+                          placeholder={defaultMessage}
                           rows={5}
                           maxLength={2000}
                         />
                         {personalMessageError && <FieldError>{personalMessageError}</FieldError>}
-                        <FieldDescription>{t("messageHint")}</FieldDescription>
+                        <FieldDescription id="personalMessage-hint">
+                          {t("messageHint")}
+                        </FieldDescription>
+                      </Field>
+                      <Field orientation="horizontal">
+                        <div className="flex-1 space-y-1">
+                          <FieldLabel htmlFor="isTest">{t("isTest")}</FieldLabel>
+                          <FieldDescription id="isTest-hint">{t("testHint")}</FieldDescription>
+                        </div>
+                        <Switch
+                          id="isTest"
+                          name="isTest"
+                          aria-describedby="isTest-hint"
+                          disabled={disabled}
+                        />
                       </Field>
                     </FieldGroup>
                   </fieldset>
@@ -278,10 +308,19 @@ export function CreateInvitationForm({
                     </p>
                   )}
                   <div className="mt-6 flex flex-wrap justify-end gap-3">
-                    <Button type="reset" variant="outline" disabled={busy}>
+                    <Button
+                      type="reset"
+                      variant="outline"
+                      disabled={busy}
+                      className="h-12 px-4 text-base"
+                    >
                       {t("reset")}
                     </Button>
-                    <Button type="submit" disabled={submitDisabled}>
+                    <Button
+                      type="submit"
+                      disabled={submitDisabled}
+                      className="h-12 flex-1 px-4 text-base sm:flex-none"
+                    >
                       {submitLabel}
                     </Button>
                   </div>
@@ -291,44 +330,34 @@ export function CreateInvitationForm({
           )}
           <Card className={created ? undefined : "lg:sticky lg:top-24"}>
             <CardHeader>
-              <CardTitle>{t("previewTitle")}</CardTitle>
-              <CardDescription>{t("previewDescription")}</CardDescription>
+              <CardTitle role={created ? "status" : undefined}>{summaryTitle}</CardTitle>
+              <CardDescription>{summaryDescription}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-5">
               {created && (
                 <div className="rounded-2xl border bg-wedding-cream p-6 text-center">
-                  <p role="status" className="text-sm">
-                    {t("created")}
-                  </p>
-                  <p className="mt-4 font-heading text-3xl text-wedding-wine">Huy &amp; Phụng</p>
-                  <p className="mt-4 font-heading text-xl">{created.guestName}</p>
+                  <p className="font-heading text-3xl text-wedding-wine">Huy &amp; Phụng</p>
+                  <p className="mt-4 font-heading text-xl wrap-anywhere">{created.guestName}</p>
                   <p className="mt-5 text-xs text-muted-foreground">{t("previewCode")}</p>
                   <p className="mt-1 break-all font-mono text-sm font-semibold">{created.code}</p>
                 </div>
+              )}
+              {created && <PersonalInvitationSharing key={created.code} code={created.code} />}
+              {created && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={handleCreateNext}
+                  className="h-12 w-full text-base"
+                >
+                  <PlusIcon aria-hidden="true" />
+                  {t("createNext")}
+                </Button>
               )}
               {created ? (
                 <AddressSummary address={created.address} />
               ) : (
                 selectedAddress && <AddressSummary address={selectedAddress} />
-              )}
-              {created && (
-                <div className="grid grid-cols-2 gap-3">
-                  <Button
-                    variant="outline"
-                    nativeButton={false}
-                    render={<Link href={previewHref} target="_blank" />}
-                  >
-                    {t("preview")}
-                  </Button>
-                  <Button type="button" variant="outline" onClick={handleCopyLink}>
-                    {copyLabel}
-                  </Button>
-                </div>
-              )}
-              {copyError && (
-                <p role="alert" className="text-sm text-destructive">
-                  {copyError}
-                </p>
               )}
             </CardContent>
           </Card>

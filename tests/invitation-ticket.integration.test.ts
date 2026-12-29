@@ -91,7 +91,7 @@ test("ticket verification rejects deadline changes, expired invitations and soft
     const qrValue = issueInvitationTicketToken(created);
     if (state === "guest-deleted")
       await prisma.user.update({
-        where: { email: created.email },
+        where: { email: created.email ?? "" },
         data: { deleted_at: new Date() },
       });
     else {
@@ -157,7 +157,7 @@ test("HTTP ticket displays the real guest, venue, QR and return links without ex
   assert.ok(!html.includes("Tải mã QR"));
   assert.ok(!html.includes("chụp màn hình"));
   assert.ok(html.includes('content="noindex, nofollow"'));
-  assert.ok(!html.includes(saved.email));
+  assert.ok(!html.includes(saved.email ?? ""));
   const invitationHtml = await fetch(`${baseUrl}/invitation/${saved.code}`).then((result) =>
     result.text(),
   );

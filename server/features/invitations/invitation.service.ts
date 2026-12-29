@@ -46,6 +46,7 @@ export const invitationService = {
     if (!hasFutureDeadline) throw new InvitationCreationError("expiredDeadline", ["expiresAt"]);
     const invitation = await invitationRepository.create(input);
     const created = toCreatedInvitationDto(invitation);
+    if (!created.email) return created;
     await invitationEmailService.send(created.code, false).catch(() => {
       console.error("Invitation email state could not be saved.");
     });
@@ -63,6 +64,8 @@ export const invitationService = {
           invitation.email_attempted_at,
           currentTime,
         );
+        const canShare: boolean =
+          !invitation.voided_at && invitation.expires_at.getTime() > currentTime;
         return {
           id: invitation.id,
           isTest: invitation.is_test,
@@ -78,10 +81,8 @@ export const invitationService = {
           updatedAt: invitation.updated_at.toISOString(),
           emailStatus,
           emailError: invitation.email_error,
-          canResendEmail:
-            !invitation.voided_at &&
-            invitation.expires_at.getTime() > currentTime &&
-            emailStatus !== "pending",
+          canShare,
+          canResendEmail: canShare && invitation.user.email !== null && emailStatus !== "pending",
         };
       }),
     };
