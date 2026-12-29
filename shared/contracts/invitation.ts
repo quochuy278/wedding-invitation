@@ -67,7 +67,7 @@ export type InvitationListItemDto = {
   voidedAt: string | null;
   code: string;
   guestName: string;
-  email: string;
+  email: string | null;
   phoneNumber: string | null;
   address: Pick<AddressDto, "name" | "addressText">;
   adminNote: string | null;
@@ -76,6 +76,7 @@ export type InvitationListItemDto = {
   updatedAt: string;
   emailStatus: InvitationEmailStatus | null;
   emailError: string | null;
+  canShare: boolean;
   canResendEmail: boolean;
 };
 
@@ -108,7 +109,7 @@ export type InvitationListDto = {
 export type CreateInvitationInput = {
   isTest?: boolean;
   guestName: string;
-  email: string;
+  email: string | null;
   phoneNumber: string | null;
   addressId: string;
   expiresAt: string;
@@ -120,7 +121,7 @@ export type CreatedInvitationDto = {
   code: string;
   status: string;
   guestName: string;
-  email: string;
+  email: string | null;
   phoneNumber: string | null;
   address: AddressDto;
   expiresAt: string;

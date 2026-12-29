@@ -214,7 +214,7 @@ under `hooks/queries/`.
 
 ## Invitation email
 
-After an invitation is saved, the backend sends its guest an email directly through
+After an invitation is saved, the backend emails its guest, if they have an email, through
 the Brevo transactional HTTP API. Configure `BREVO_API_KEY`,
 `BREVO_SENDER_EMAIL` (a verified Brevo sender), and `BREVO_SENDER_NAME` in `.env`.
 Set `APP_URL` to the public HTTPS website origin for invitation links; local

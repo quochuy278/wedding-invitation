@@ -32,6 +32,7 @@ export type AuthResult = {
 };
 
 function toSessionDto(user: SessionUser, expiresAt: Date): AuthSessionDto {
+  if (!user.email) throw new Error("Administrator requires an email.");
   return {
     user: { id: user.id, fullName: user.full_name, email: user.email, level: UserLevel.Admin },
     expiresAt: expiresAt.toISOString(),

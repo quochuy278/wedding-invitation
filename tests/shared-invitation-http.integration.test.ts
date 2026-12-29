@@ -133,7 +133,7 @@ test("shared HTTP enforces admin access and registers independent anonymous part
     const publicResponse: Response = await requestStatus(path, 200, { headers: guestApiHeaders });
     const publicText: string = await publicResponse.text();
     const exposesPrivateData: boolean =
-      publicText.includes("shareUrl") || publicText.includes(admin.email);
+      publicText.includes("shareUrl") || publicText.includes(admin.email ?? "");
     assert.equal(exposesPrivateData, false);
 
     const firstKey: string = generateAnonymousResponseKey();

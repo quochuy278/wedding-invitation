@@ -2,9 +2,11 @@
 
 ## Invitation email
 
-Creating an invitation saves it before attempting delivery through Brevo. The admin list
+Creating an invitation saves it before attempting delivery through Brevo. A guest without an
+email gets the same personal link and no delivery is attempted: the list shows
+**Không gửi email**, hides **Gửi lại email**, and the resend endpoint returns 409. The admin list
 shows whether Brevo accepted the request, it failed, or its outcome is unconfirmed.
-The action menu always shows **Gửi lại email**. Admins can resend while the
+The action menu shows **Gửi lại email** for guests with an email. Admins can resend while the
 invitation is active and the previous attempt has finished. A send still marked as
 pending after one minute becomes unconfirmed and can be retried. The dashboard asks
 for confirmation when the guest may already have received the email.
@@ -59,7 +61,7 @@ Both migrations are additive. Existing address text, event times, and invitation
 }
 ```
 
-Name, valid email, an existing venue, and a future deadline are required. Phone and personal message are optional. Email is trimmed and lowercased. An existing active guest with the same email and phone can receive an invitation for another venue. Each guest has at most one unvoided invitation per venue, including soft-deleted invitations. After an invitation is voided, the guest can receive a new one for that venue. Reusing a venue for that guest returns 409 with `duplicateInvitation` on `addressId`. Conflicting contacts, administrator accounts and soft-deleted guests return 409 with `contactConflict`.
+Name, an existing venue, and a future deadline are required. Email, phone and personal message are optional; blank values are stored as null, and an email must be valid when provided. Email is trimmed and lowercased. Without any contact, every creation adds a new guest, so guests can share a name and repeating a submission creates a second link. With a phone but no email, the saved guest is reused only when the name also matches; otherwise the phone returns `contactConflict`. A database check keeps email required for administrators. An existing active guest with the same email and phone can receive an invitation for another venue. Each guest has at most one unvoided invitation per venue, including soft-deleted invitations. After an invitation is voided, the guest can receive a new one for that venue. Reusing a venue for that guest returns 409 with `duplicateInvitation` on `addressId`. Conflicting contacts, administrator accounts and soft-deleted guests return 409 with `contactConflict`.
 
 Guest creation and invitation creation share a transaction. The guest has level 1 and no password; the invitation has a generated unique code, `pending` status, and guest count 0 until attendance is recorded. An invalid venue, duplicate contact, or expired deadline leaves no partial guest/invitation. The deadline is independent of the venue event time.
 
@@ -71,7 +73,7 @@ Creation returns `{ data: CreatedInvitationDto }` with status 201. Every endpoin
 
 Axios services and React Query hooks load venues and create records. Successful mutations invalidate the matching list cache. Protected creation requests support one auth refresh/retry; public invitation code endpoints keep their refresh exclusion.
 
-The form shows server field errors, loading states, an empty venue state, and a retry button for venue loading. Successful invitation creation displays its real code and offers preview/copy-link actions. `/invitation/[code]` loads the persisted guest, venue, event time, and personal message; invalid, expired, or deleted invitations show the existing not-found page.
+The form shows server field errors, loading states, an empty venue state, and a retry button for venue loading. Successful invitation creation displays its real code and link with share, copy and preview actions. **Chia sẻ** opens the device share sheet when the browser supports it and copies the link if that fails. **Tạo thiệp tiếp theo** keeps the venue and deadline and clears the guest and message. The list offers the same actions through **Gửi thiệp** while the link is active. An empty personal message shows the default sentence from the invitation page. `/invitation/[code]` loads the persisted guest, venue, event time, and personal message; invalid, expired, or deleted invitations show the existing not-found page.
 
 The guest map button searches Google Maps using the fetched venue's name and full `addressText`, joined as `NAME, FULL_ADDRESS`. Values are URL-encoded and multiline whitespace is normalized. This opens a named place result rather than a coordinate-only pin when Google resolves the venue. Missing name or full address disables the map link; stored coordinates are not required for this link. Floors, halls and entrance instructions stay on the invitation instead of being appended to the search query. This query was checked against the saved Luxury Palace venue and opened its business listing at 171 Nguyễn Thái Sơn.
 

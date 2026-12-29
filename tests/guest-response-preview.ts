@@ -70,7 +70,7 @@ try {
         invitationId: invitation.id,
         userId: user.id,
         addressId: address.id,
-        email: user.email,
+        email: user.email ?? "",
         code: invitation.code,
       };
     });

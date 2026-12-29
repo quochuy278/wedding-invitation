@@ -73,6 +73,7 @@ export const invitationEmailService = {
           code,
           AND: [
             active,
+            { user: { email: { not: null } } },
             {
               OR: allowResend
                 ? [

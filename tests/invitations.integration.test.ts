@@ -178,6 +178,7 @@ test("list pagination uses stable order, global summary and excludes deleted rec
       "emailStatus",
       "emailError",
       "canResendEmail",
+      "canShare",
       "isTest",
       "voidedAt",
     ].sort(),

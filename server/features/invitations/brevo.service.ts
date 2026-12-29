@@ -5,7 +5,7 @@ import type { CreatedInvitationDto } from "@/shared/contracts/invitation";
 import { invitationEmailContent } from "./invitation-email.template";
 
 export class BrevoEmailError extends Error {
-  constructor(public readonly code: "configuration" | "provider" | "unconfirmed") {
+  constructor(public readonly code: "configuration" | "provider" | "recipient" | "unconfirmed") {
     super("Invitation email could not be confirmed.");
     this.name = "BrevoEmailError";
   }
@@ -34,6 +34,7 @@ function emailConfig() {
 
 export const brevoService = {
   async sendInvitation(invitation: CreatedInvitationDto, attemptId?: string): Promise<string> {
+    if (!invitation.email) throw new BrevoEmailError("recipient");
     const config = emailConfig();
     const path = `/invitation/${encodeURIComponent(invitation.code)}`;
     const invitationUrl = new URL(path, config.origin).href;

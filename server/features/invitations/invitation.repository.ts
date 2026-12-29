@@ -133,14 +133,15 @@ export const invitationRepository: InvitationRepository = {
             select: { id: true },
           });
           if (!address) throw new InvitationCreationError("addressNotFound", ["addressId"]);
-          const contacts: Prisma.UserWhereInput[] = [
-            { email: { equals: input.email, mode: "insensitive" } },
-          ];
+          const contacts: Prisma.UserWhereInput[] = [];
+          if (input.email) contacts.push({ email: { equals: input.email, mode: "insensitive" } });
           if (input.phoneNumber) contacts.push({ phone_number: input.phoneNumber });
+          // Without contacts the OR list is empty and matches nobody, so guests may share a name.
           const existingContacts = await transaction.user.findMany({
             where: { OR: contacts },
             select: {
               id: true,
+              full_name: true,
               email: true,
               phone_number: true,
               level: true,
@@ -152,17 +153,22 @@ export const invitationRepository: InvitationRepository = {
             },
           });
           const existingContact = existingContacts[0];
+          const sameEmail: boolean =
+            existingContact?.email?.toLowerCase() === input.email?.toLowerCase();
+          // Relatives can share a phone, so a phone alone must not put another name on the link.
+          const sameIdentity: boolean =
+            input.email !== null || existingContact?.full_name === input.guestName;
           const reusableGuest =
             existingContacts.length === 1 &&
             existingContact &&
             existingContact.level === UserLevel.Guest &&
             !existingContact.deleted_at &&
-            existingContact.email.toLowerCase() === input.email.toLowerCase() &&
+            sameEmail &&
+            sameIdentity &&
             existingContact.phone_number === input.phoneNumber;
           if (existingContact && !reusableGuest) {
             const fields: string[] = [];
-            const duplicateEmail =
-              existingContact.email.toLowerCase() === input.email.toLowerCase();
+            const duplicateEmail = input.email !== null && sameEmail;
             const duplicatePhone =
               Boolean(input.phoneNumber) && existingContact.phone_number === input.phoneNumber;
             if (duplicateEmail) fields.push("email");

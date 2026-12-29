@@ -73,7 +73,7 @@ before(async () => {
       personalMessage: null,
     });
     invitations.push(invitation);
-    const guest = await prisma.user.findUniqueOrThrow({ where: { email: invitation.email } });
+    const guest = await prisma.user.findUniqueOrThrow({ where: { email: invitation.email ?? "" } });
     userIds.push(guest.id);
   }
   await rsvpService.create({ code: invitations[0].code, attendance: "yes", guestCount: 3 });
@@ -197,7 +197,7 @@ test(
         Object.keys(body.data.invitation).sort(),
         ["code", "guestName", "status", "guestCount", "expiresAt", "address"].sort(),
       );
-      assert.ok(!JSON.stringify(body).includes(invitation.email));
+      assert.ok(!JSON.stringify(body).includes(invitation.email ?? ""));
     }
     assert.deepEqual(results.sort(), ["alreadyAttended", "alreadyAttended", "recorded"]);
     const checkedIn = await prisma.invitation.findUniqueOrThrow({ where: { id: invitation.id } });
@@ -310,7 +310,7 @@ test(
       data: { deleted_at: new Date() },
     });
     await prisma.user.update({
-      where: { email: invitations[3].email },
+      where: { email: invitations[3].email ?? "" },
       data: { deleted_at: new Date() },
     });
     invalidTokens.push(
