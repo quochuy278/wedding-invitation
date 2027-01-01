@@ -2,8 +2,18 @@ import { useTranslations } from "next-intl";
 import { HeartDivider } from "./heart-divider";
 import { ScheduleIcon } from "./invitation-icons";
 
-export function InvitationSchedule({ eventAt, timeZone }: { eventAt: string; timeZone: string }) {
+type InvitationScheduleProps = {
+  eventAt: string;
+  timeZone: string;
+  inviterName: string | null;
+};
+
+export function InvitationSchedule({ eventAt, timeZone, inviterName }: InvitationScheduleProps) {
   const t = useTranslations("Invitation.schedule");
+  const welcomeKey: string = inviterName
+    ? "hosted.guestWelcome"
+    : "events.guestWelcome.description";
+  const welcomeLabel: string = t(welcomeKey);
   const dateOptions: Intl.DateTimeFormatOptions = {
     timeZone,
     dateStyle: "full",
@@ -30,7 +40,7 @@ export function InvitationSchedule({ eventAt, timeZone }: { eventAt: string; tim
           <time dateTime={eventAt} className="text-xl text-wedding-wine">
             {displayTime}
           </time>
-          <p>{t("events.guestWelcome.description")}</p>
+          <p>{welcomeLabel}</p>
         </div>
       </div>
     </section>

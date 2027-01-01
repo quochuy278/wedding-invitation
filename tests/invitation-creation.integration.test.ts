@@ -66,6 +66,7 @@ function invitationInput(label: string): CreateInvitationInput & { email: string
     addressId: venue.id,
     expiresAt: now().add(1, "day").toISOString(),
     personalMessage: "Hẹn gặp bạn ở sảnh Hoa Sen!",
+    inviterName: null,
   };
 }
 
@@ -303,8 +304,11 @@ test("failed geocoding leaves no venue in the database", async (context) => {
   }
 });
 
-test("creating an invitation persists a unique code and exposes the selected venue and message", async () => {
-  const input = invitationInput("roundtrip");
+test("creating an invitation persists a unique code and exposes the selected venue, message and inviter", async () => {
+  const input: CreateInvitationInput = {
+    ...invitationInput("roundtrip"),
+    inviterName: "Ông Nguyễn Văn An\nBà Trần Thị Bình",
+  };
   const created = await invitationService.create(input);
   assert.match(created.code, /^[A-Z0-9]{6}$/);
   assert.notEqual(created.id, created.code);
@@ -317,6 +321,8 @@ test("creating an invitation persists a unique code and exposes the selected ven
   assert.deepEqual(Object.keys(publicInvitation.guest), ["fullName"]);
   assert.equal(publicInvitation.guestCount, 0);
   assert.equal(publicInvitation.personalMessage, input.personalMessage);
+  assert.equal(created.inviterName, input.inviterName);
+  assert.equal(publicInvitation.inviterName, input.inviterName);
   assert.deepEqual(publicInvitation.address, venue);
   assert.equal((await invitationService.validateCode(created.code)).isValid, true);
   assert.deepEqual(await invitationService.getByCode(created.code.toLowerCase()), publicInvitation);

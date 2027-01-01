@@ -21,6 +21,7 @@ export function toCreatedInvitationDto(invitation: CreatedInvitationRecord): Cre
     address: toAddressDto(invitation.address),
     expiresAt: invitation.expires_at.toISOString(),
     personalMessage: invitation.personal_message,
+    inviterName: invitation.inviter_name,
   };
 }
 

@@ -29,6 +29,7 @@ async function createInvitation(label: string): Promise<CreatedInvitationDto> {
     addressId,
     expiresAt: new Date(Date.now() + 86400000).toISOString(),
     personalMessage: "Hẹn gặp bạn ở tầng 3A!",
+    inviterName: null,
   });
 }
 

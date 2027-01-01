@@ -1,4 +1,5 @@
 import { useTranslations } from "next-intl";
+import { invitationVoiceNamespace } from "@/lib/invitations/voice-namespace";
 import type { InvitationWishDto } from "@/shared/contracts/invitation";
 import { HeartDivider } from "./heart-divider";
 import { Botanical } from "./invitation-decorations";
@@ -8,12 +9,16 @@ export function InvitationWishes({
   code,
   guestName,
   wishes,
+  inviterName,
 }: {
   code: string;
   guestName: string;
   wishes: InvitationWishDto[];
+  inviterName: string | null;
 }) {
   const t = useTranslations("Invitation.wishes");
+  const voiceNamespace: string = invitationVoiceNamespace("Invitation.wishes", inviterName);
+  const voice: ReturnType<typeof useTranslations> = useTranslations(voiceNamespace);
   const couple = useTranslations("Invitation.couple");
 
   return (
@@ -33,11 +38,16 @@ export function InvitationWishes({
           {t("heading")}
         </h2>
         <p className="mx-auto mt-2 max-w-[290px] text-[13px] leading-relaxed sm:max-w-xl">
-          {t("description")}
+          {voice("description")}
         </p>
-        <InvitationWishForm code={code} guestName={guestName} initialWishes={wishes} />
+        <InvitationWishForm
+          code={code}
+          guestName={guestName}
+          initialWishes={wishes}
+          inviterName={inviterName}
+        />
         <p className="mt-4 font-heading text-[28px] text-wedding-wine italic">
-          {t("closing", { groom: couple("groom"), bride: couple("bride") })}
+          {voice("closing", { groom: couple("groom"), bride: couple("bride") })}
         </p>
       </div>
     </section>

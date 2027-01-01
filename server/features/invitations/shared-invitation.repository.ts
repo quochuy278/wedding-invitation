@@ -22,6 +22,7 @@ const sharedSelect = {
   id: true,
   code: true,
   personal_message: true,
+  inviter_name: true,
   expires_at: true,
   closed_at: true,
   version: true,
@@ -152,6 +153,7 @@ export const sharedInvitationRepository = {
               address_id: input.addressId,
               expires_at: expiresAt,
               personal_message: input.personalMessage,
+              inviter_name: input.inviterName,
             };
             return transaction.invitation.create({ data, select: sharedSelect });
           },
@@ -190,6 +192,7 @@ export const sharedInvitationRepository = {
           }
           const expiresAt: Date = dateFromTimestamp(input.expiresAt);
           data.personal_message = input.personalMessage;
+          data.inviter_name = input.inviterName;
           data.expires_at = expiresAt;
         }
         return transaction.invitation.update({

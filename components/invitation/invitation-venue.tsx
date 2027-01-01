@@ -1,6 +1,7 @@
 import { CalendarPlus } from "lucide-react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
+import { invitationVoiceNamespace } from "@/lib/invitations/voice-namespace";
 import venueGardenImage from "@/public/assets/images/illustration-venue-garden.png";
 import type { AddressDto } from "@/shared/contracts/address";
 import { addressDisplayLines, addressMapUrl } from "@/shared/utils/address";
@@ -9,8 +10,12 @@ import { HeartDivider } from "./heart-divider";
 import { InvitationButton } from "./invitation-button";
 import { LocationPinIcon } from "./invitation-icons";
 
-export function InvitationVenue({ venue }: { venue: AddressDto }) {
+type InvitationVenueProps = { venue: AddressDto; inviterName: string | null };
+
+export function InvitationVenue({ venue, inviterName }: InvitationVenueProps) {
   const t = useTranslations("Invitation.venue");
+  const voiceNamespace: string = invitationVoiceNamespace("Invitation.venue", inviterName);
+  const voice: ReturnType<typeof useTranslations> = useTranslations(voiceNamespace);
   const couple = useTranslations("Invitation.couple");
   const mapUrl = addressMapUrl(venue);
   const addressLines = addressDisplayLines(venue);
@@ -18,7 +23,7 @@ export function InvitationVenue({ venue }: { venue: AddressDto }) {
   const entrance = venue.entrance ? t("entrance", { value: venue.entrance }) : null;
   const access = [floor, entrance].filter(Boolean).join(" · ");
   const calendarDetails = [
-    t("calendarDescription"),
+    voice("calendarDescription"),
     access,
     venue.instructions,
     mapUrl ? `${t("calendarMap")}: ${mapUrl}` : null,

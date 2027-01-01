@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
+import messages from "@/messages/vi.json";
 import { BrevoEmailError, brevoService } from "@/server/features/invitations/brevo.service";
 import { invitationEmailContent } from "@/server/features/invitations/invitation-email.template";
 import type { CreatedInvitationDto } from "@/shared/contracts/invitation";
@@ -13,6 +14,7 @@ const invitation: CreatedInvitationDto = {
   phoneNumber: null,
   expiresAt: "2027-06-01T11:00:00Z",
   personalMessage: "Hẹn gặp bạn!",
+  inviterName: null,
   address: {
     id: "testvenue",
     name: "Nhà hàng Sen",
@@ -106,6 +108,22 @@ test("email content escapes personal data, preserves the venue and uses its time
   assert.ok(content.textContent.includes("Địa chỉ: 12 Nguyễn Du, TP. Hồ Chí Minh"));
   assert.ok(content.textContent.includes(malicious.guestName));
   assert.ok(content.textContent.includes("https://wedding.example.invalid/invitation/ABC123"));
+});
+
+test("an inviter switches the email to the family's voice and is escaped", () => {
+  const url = "https://wedding.example.invalid/invitation/ABC123";
+  const copy = messages.Email.invitation;
+  const coupleContent = invitationEmailContent(invitation, url);
+  assert.ok(coupleContent.textContent.includes(copy.intro));
+  assert.ok(!coupleContent.htmlContent.includes(copy.hosted.label));
+
+  const hosted = { ...invitation, inviterName: "Ông An & <b>Bình</b>\nBà Lan" };
+  const hostedContent = invitationEmailContent(hosted, url);
+  assert.equal(hostedContent.subject, copy.hosted.subject);
+  assert.ok(hostedContent.htmlContent.includes("Ông An &amp; &lt;b&gt;Bình&lt;/b&gt;<br>Bà Lan"));
+  for (const text of [hosted.inviterName, copy.hosted.label, copy.hosted.intro])
+    assert.ok(hostedContent.textContent.includes(text), text);
+  assert.ok(!hostedContent.textContent.includes(copy.intro));
 });
 
 test("a guest without an email never reaches Brevo", async (context) => {

@@ -9,11 +9,17 @@ export const responsePhonePattern: RegExp = /^(?=(?:\D*\d){8,15}\D*$)\(?\+?[\d\s
 
 export type SharedInvitationInput = Pick<
   CreateInvitationInput,
-  "addressId" | "expiresAt" | "personalMessage"
+  "addressId" | "expiresAt" | "personalMessage" | "inviterName"
 >;
 export type SharedInvitationUpdate =
   | { action: "close"; version: number }
-  | { action: "edit"; version: number; expiresAt: string; personalMessage: string | null };
+  | {
+      action: "edit";
+      version: number;
+      expiresAt: string;
+      personalMessage: string | null;
+      inviterName: string | null;
+    };
 export type SharedInvitationParams = Pick<InvitationListParams, "page" | "pageSize" | "addressId">;
 export type SharedRegistrationState = "open" | "closed" | "expired";
 export type SharedInvitationDto = {
@@ -21,6 +27,7 @@ export type SharedInvitationDto = {
   code: string;
   expiresAt: string;
   personalMessage: string | null;
+  inviterName: string | null;
   registrationState: SharedRegistrationState;
   address: AddressDto;
 };

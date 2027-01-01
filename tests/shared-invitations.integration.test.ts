@@ -67,6 +67,7 @@ test("concurrent creation returns one existing invitation without creating users
     addressId: addressIds[0],
     expiresAt: now().add(1, "day").toISOString(),
     personalMessage: "Shared message",
+    inviterName: null,
   };
   const creationRequests: Promise<SharedInvitationSettingsDto>[] = Array.from(
     { length: 5 },
@@ -332,6 +333,7 @@ test("settings preserve the URL, reject stale writes and keep closed content and
       version: invitation.version,
       expiresAt: invitation.expiresAt,
       personalMessage: "Updated",
+      inviterName: "Bà Nguyễn Thị Lan",
     },
   );
   assert.equal(edited.shareUrl, invitation.shareUrl);
@@ -354,6 +356,7 @@ test("settings preserve the URL, reject stale writes and keep closed content and
     invitation.code,
   );
   assert.equal(publicInvitation?.personalMessage, "Updated");
+  assert.equal(publicInvitation?.inviterName, "Bà Nguyễn Thị Lan");
   const savedResponse: AnonymousResponseDto | null = await sharedInvitationService.ownResponse(
     invitation.code,
     firstKey,
@@ -373,6 +376,7 @@ test("settings preserve the URL, reject stale writes and keep closed content and
       version: closed.version,
       expiresAt: now().add(3, "day").toISOString(),
       personalMessage: null,
+      inviterName: null,
     }),
     { reason: "closed" },
   );
@@ -383,6 +387,7 @@ test("expiry blocks new responses but preserves viewing, and a response key is s
     addressId: addressIds[1],
     expiresAt: now().add(1, "day").toISOString(),
     personalMessage: null,
+    inviterName: null,
   });
   const savedResponse: AnonymousResponseDto | null = await sharedInvitationService.ownResponse(
     other.code,
@@ -418,6 +423,7 @@ test("expiry blocks new responses but preserves viewing, and a response key is s
       addressId: "missing",
       expiresAt: now().add(1, "day").toISOString(),
       personalMessage: null,
+      inviterName: null,
     }),
     { reason: "addressNotFound" },
   );
@@ -428,6 +434,7 @@ test("a response waits for an independent connection closing the invitation and 
     addressId: addressIds[2],
     expiresAt: now().add(1, "day").toISOString(),
     personalMessage: null,
+    inviterName: null,
   });
   const adapter: PrismaPg = new PrismaPg({ connectionString: process.env.DATABASE_URL, max: 1 });
   const independent: PrismaClient = new PrismaClient({ adapter });

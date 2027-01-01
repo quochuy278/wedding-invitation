@@ -27,6 +27,7 @@ import { AddressSummary } from "./address-summary";
 import { AdminDateTimeField } from "./date-time-field";
 import { AdminFormField } from "./form-field";
 import { formText, formTimestamp, hasFieldError } from "./form-values";
+import { InviterNameField } from "./inviter-name-field";
 import { PersonalInvitationSharing } from "./personal-invitation-sharing";
 
 type DeadlineInput = { date: string; hour: string; minute: string };
@@ -47,6 +48,7 @@ export function CreateInvitationForm({
   const [timezone, setTimezone] = useState("");
   const [dateTimeKey, setDateTimeKey] = useState(0);
   const [deadline, setDeadline] = useState<DeadlineInput>(defaultDeadline);
+  const [inviterName, setInviterName] = useState<string>("");
   const guestNameInput = useRef<HTMLInputElement>(null);
   const continuing = useRef<boolean>(false);
   const items = addresses.data?.items ?? [];
@@ -117,6 +119,10 @@ export function CreateInvitationForm({
     setSelectedAddressId(event.currentTarget.value);
   }
 
+  function handleInviterNameChange(event: ChangeEvent<HTMLTextAreaElement>): void {
+    setInviterName(event.currentTarget.value);
+  }
+
   function handleSubmit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
     if (submitDisabled) return;
@@ -128,6 +134,7 @@ export function CreateInvitationForm({
       addressId: selectedAddressId,
       expiresAt: formTimestamp(data, "expiresAt"),
       personalMessage: formText(data, "personalMessage") || null,
+      inviterName: formText(data, "inviterName") || null,
       isTest: data.has("isTest"),
     };
     setDeadline({
@@ -142,10 +149,11 @@ export function CreateInvitationForm({
     mutation.reset();
     setSelectedAddressId(initialAddressId);
     setDeadline(defaultDeadline);
+    setInviterName("");
     setDateTimeKey((key) => key + 1);
   }
 
-  // The venue and deadline stay in state; the form remounts with empty guest fields.
+  // The venue, deadline and inviter stay in state; the form remounts with empty guest fields.
   function handleCreateNext(): void {
     continuing.current = true;
     mutation.reset();
@@ -161,6 +169,7 @@ export function CreateInvitationForm({
   const addressError = fieldError("addressId");
   const deadlineError = fieldError("expiresAt");
   const personalMessageError = fieldError("personalMessage");
+  const inviterNameError: string | undefined = fieldError("inviterName");
   const addressInvalid = Boolean(addressError);
 
   return (
@@ -208,6 +217,11 @@ export function CreateInvitationForm({
                     className="min-w-0 [&_[data-slot=field-description]]:text-base [&_[data-slot=field-label]]:text-base [&_[data-slot=input]]:h-11 [&_[data-slot=native-select]]:h-11! [&_[data-slot=native-select]]:text-base [&_[data-slot=popover-trigger]]:size-11"
                   >
                     <FieldGroup>
+                      <InviterNameField
+                        value={inviterName}
+                        onChange={handleInviterNameChange}
+                        error={inviterNameError}
+                      />
                       <AdminFormField
                         ref={guestNameInput}
                         name="guestName"

@@ -177,6 +177,7 @@ test("invitation validation normalizes email and rejects invalid contacts, venue
     addressId: "venue-1",
     expiresAt: "2027-06-01T12:00:00Z",
     personalMessage: "",
+    inviterName: "  Bà Nguyễn Thị Lan  ",
   };
   assert.deepEqual(parseCreateInvitationInput(input), {
     success: true,
@@ -187,6 +188,7 @@ test("invitation validation normalizes email and rejects invalid contacts, venue
       addressId: "venue-1",
       expiresAt: "2027-06-01T12:00:00Z",
       personalMessage: null,
+      inviterName: "Bà Nguyễn Thị Lan",
     },
   });
   for (const invalid of [
@@ -196,6 +198,8 @@ test("invitation validation normalizes email and rejects invalid contacts, venue
     { expiresAt: "2027-02-30T12:00:00Z" },
     { phoneNumber: 123 },
     { personalMessage: "a".repeat(2001) },
+    { inviterName: "a".repeat(201) },
+    { inviterName: 123 },
   ]) {
     assert.equal(parseCreateInvitationInput({ ...input, ...invalid }).success, false);
   }
@@ -216,7 +220,7 @@ test("invitation validation needs only a guest name and accepts empty contacts",
   ]) {
     assert.deepEqual(parseCreateInvitationInput({ ...input, ...contacts }), {
       success: true,
-      data: { ...input, email: null, phoneNumber: null, personalMessage: null },
+      data: { ...input, email: null, phoneNumber: null, personalMessage: null, inviterName: null },
     });
   }
   for (const invalid of [{ email: "cô lan" }, { email: 123 }, { guestName: "  " }]) {

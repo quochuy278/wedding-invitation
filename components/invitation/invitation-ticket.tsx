@@ -3,6 +3,7 @@ import { ArrowLeft, CalendarDays, Clock3, Heart, MapPin, ShieldCheck } from "luc
 import Image from "next/image";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { invitationVoiceNamespace } from "@/lib/invitations/voice-namespace";
 import type { AddressDto } from "@/shared/contracts/address";
 import type { InvitationTicketDto } from "@/shared/contracts/invitation";
 import { addressDisplayLines } from "@/shared/utils/address";
@@ -12,9 +13,14 @@ import { TicketLiveMarker } from "./ticket-live-marker";
 
 export function InvitationTicket({ ticket }: { ticket: InvitationTicketDto }) {
   const t = useTranslations("InvitationTicket");
+  const { invitation, qrDataUrl } = ticket;
+  const voiceNamespace: string = invitationVoiceNamespace(
+    "InvitationTicket",
+    invitation.inviterName,
+  );
+  const voice: ReturnType<typeof useTranslations> = useTranslations(voiceNamespace);
   const couple = useTranslations("Invitation.couple");
   const home = useTranslations("HomePage");
-  const { invitation, qrDataUrl } = ticket;
   const venue = invitation.address;
   const timeZone = venue.eventTimeZone ?? "Asia/Ho_Chi_Minh";
   const eventDate = new Date(venue.eventAt);
@@ -81,13 +87,13 @@ export function InvitationTicket({ ticket }: { ticket: InvitationTicketDto }) {
       >
         <div className="mb-8 text-center sm:mb-10">
           <p className="mb-3 font-label text-[10px] tracking-[0.24em] text-wedding-dusty-rose uppercase">
-            {t("eyebrow")}
+            {voice("eyebrow")}
           </p>
           <h1 className="font-heading text-4xl leading-tight text-wedding-wine sm:text-5xl">
-            {t("title")}
+            {voice("title")}
           </h1>
           <p className="mx-auto mt-4 max-w-md text-sm leading-7 text-muted-foreground">
-            {t("description")}
+            {voice("description")}
           </p>
         </div>
 
@@ -174,7 +180,7 @@ export function InvitationTicket({ ticket }: { ticket: InvitationTicketDto }) {
                 aria-hidden="true"
                 className="absolute -top-3 -right-3 size-6 rounded-full border border-wedding-warm-beige/40 bg-[#fbf7ef] md:right-auto md:left-[-12px]"
               />
-              <h3 className="mb-4 font-label text-xs text-wedding-wine">{t("qrTitle")}</h3>
+              <h3 className="mb-4 font-label text-xs text-wedding-wine">{voice("qrTitle")}</h3>
               <div className={qrFrameClassName}>
                 <Image
                   src={qrDataUrl}
@@ -188,10 +194,10 @@ export function InvitationTicket({ ticket }: { ticket: InvitationTicketDto }) {
               <TicketLiveMarker timeZone={timeZone} />
               <p className="mt-4 flex items-center justify-center gap-1.5 text-[11px] text-wedding-wine">
                 <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />
-                {t("issuedBy")}
+                {voice("issuedBy")}
               </p>
               <p className="mt-2 max-w-52 text-center text-xs leading-6 text-muted-foreground">
-                {t("qrHint")}
+                {voice("qrHint")}
               </p>
             </div>
           </div>
@@ -211,7 +217,7 @@ export function InvitationTicket({ ticket }: { ticket: InvitationTicketDto }) {
         </p>
       </main>
       <footer className="px-5 pb-6 text-center text-xs text-wedding-dusty-rose italic">
-        {t("footer")}
+        {voice("footer")}
       </footer>
     </div>
   );
