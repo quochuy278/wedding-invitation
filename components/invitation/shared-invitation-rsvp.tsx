@@ -19,6 +19,7 @@ import {
 } from "@/hooks/use-anonymous-invitation-rsvp";
 import { apiErrorDetailMessage } from "@/lib/api/error-resolver";
 import type { AnonymousResponseField } from "@/lib/invitations/anonymous-response-form";
+import { invitationVoiceNamespace } from "@/lib/invitations/voice-namespace";
 import { guestResponseLimits } from "@/shared/contracts/guest-response";
 import {
   responseContactLimits,
@@ -83,6 +84,11 @@ function SharedRsvpField({
 
 export function SharedInvitationRsvp({ invitation }: SharedInvitationRsvpProps): ReactElement {
   const t: ReturnType<typeof useTranslations> = useTranslations("SharedInvitation");
+  const voiceNamespace: string = invitationVoiceNamespace(
+    "SharedInvitation",
+    invitation.inviterName,
+  );
+  const voice: ReturnType<typeof useTranslations> = useTranslations(voiceNamespace);
   const apiErrors: ReturnType<typeof useTranslations> = useTranslations("ApiErrors");
   const rsvp: AnonymousInvitationRsvp = useAnonymousInvitationRsvp(invitation);
 
@@ -99,7 +105,7 @@ export function SharedInvitationRsvp({ invitation }: SharedInvitationRsvpProps):
   const cancelLabel: string = t("cancel");
   const submitKey: string = rsvp.busy ? "saving" : "submit";
   const submitLabel: string = t(submitKey);
-  const savedLabel: string = rsvp.guestCount ? t("saved", { count: rsvp.guestCount }) : "";
+  const savedLabel: string = rsvp.guestCount ? voice("saved", { count: rsvp.guestCount }) : "";
   const closedLabel: string = t("closed");
   const browserHint: string = t("browserHint");
   const retryLabel: string = t("retry");

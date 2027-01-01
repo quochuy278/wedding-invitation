@@ -72,6 +72,14 @@ export function parseCreateInvitationInput(value: unknown): ParseResult<CreateIn
     false,
   );
   const personalMessage: string | null = personalMessageText || null;
+  const inviterNameText: string = textField(
+    value,
+    "inviterName",
+    errors,
+    invitationInputLimits.inviterNameLength,
+    false,
+  );
+  const inviterName: string | null = inviterNameText || null;
   const validEmail: boolean = email === null || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
   if (value.isTest !== undefined && typeof value.isTest !== "boolean") {
     errors.push({ field: "isTest", message: "Must be a boolean." });
@@ -87,6 +95,7 @@ export function parseCreateInvitationInput(value: unknown): ParseResult<CreateIn
       addressId,
       expiresAt,
       personalMessage,
+      inviterName,
       ...(typeof value.isTest === "boolean" && { isTest: value.isTest }),
     },
   };

@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import type { ReactElement, ReactNode } from "react";
+import { invitationVoiceNamespace } from "@/lib/invitations/voice-namespace";
 import ribbonBowImage from "@/public/assets/images/ornament-ribbon-bow.png";
 import { HeartDivider, InvitationHeartIcon } from "./heart-divider";
 import { Botanical } from "./invitation-decorations";
@@ -13,6 +14,7 @@ type HeroInvitation = {
   code: string;
   status: string;
   guestCount: number;
+  inviterName: string | null;
 };
 
 type InvitationHeroProps = { invitation: HeroInvitation; ticketHref: string };
@@ -20,12 +22,18 @@ type InvitationHeroContentProps = {
   date: string;
   displayDate: string;
   greeting: string;
+  guestName?: string;
+  inviterName: string | null;
   action: ReactNode;
 };
 
 export function InvitationHero({ invitation, ticketHref }: InvitationHeroProps): ReactElement {
   const t: ReturnType<typeof useTranslations> = useTranslations("Invitation.hero");
-  const greeting: string = t("guest", { name: invitation.guestName });
+  const { inviterName }: HeroInvitation = invitation;
+  const greeting: string = inviterName
+    ? t("hosted.greeting")
+    : t("guest", { name: invitation.guestName });
+  const guestName: string | undefined = inviterName ? invitation.guestName : undefined;
   const action: ReactElement = (
     <InvitationRsvp
       code={invitation.code}
@@ -33,6 +41,7 @@ export function InvitationHero({ invitation, ticketHref }: InvitationHeroProps):
       status={invitation.status}
       guestCount={invitation.guestCount}
       ticketHref={ticketHref}
+      inviterName={inviterName}
     />
   );
   return (
@@ -40,6 +49,8 @@ export function InvitationHero({ invitation, ticketHref }: InvitationHeroProps):
       date={invitation.date}
       displayDate={invitation.displayDate}
       greeting={greeting}
+      guestName={guestName}
+      inviterName={inviterName}
       action={action}
     />
   );
@@ -49,16 +60,21 @@ export function InvitationHeroContent({
   date,
   displayDate,
   greeting,
+  guestName,
+  inviterName,
   action,
 }: InvitationHeroContentProps): ReactElement {
   const t: ReturnType<typeof useTranslations> = useTranslations("Invitation.hero");
+  const voiceNamespace: string = invitationVoiceNamespace("Invitation.hero", inviterName);
+  const voice: ReturnType<typeof useTranslations> = useTranslations(voiceNamespace);
   const couple: ReturnType<typeof useTranslations> = useTranslations("Invitation.couple");
 
   const eyebrowLabel: string = t("eyebrow");
+  const announcementLabel: string = t("hosted.announcement");
   const groomName: string = couple("groom");
   const brideName: string = couple("bride");
-  const welcomeLineOneLabel: string = t("welcomeLineOne");
-  const welcomeLineTwoLabel: string = t("welcomeLineTwo");
+  const welcomeLineOneLabel: string = voice("welcomeLineOne");
+  const welcomeLineTwoLabel: string = voice("welcomeLineTwo");
 
   return (
     <section
@@ -67,9 +83,18 @@ export function InvitationHeroContent({
       aria-labelledby="couple-names"
     >
       <div className="relative text-center">
-        <p className="mb-2 font-label text-[10px] tracking-[0.3em] text-wedding-wine uppercase sm:text-[11px]">
-          {eyebrowLabel}
-        </p>
+        {inviterName ? (
+          <div className="mb-3">
+            <p className="text-lg leading-[1.5] font-medium whitespace-pre-line wrap-anywhere text-wedding-wine">
+              {inviterName}
+            </p>
+            <p className="mt-1 text-base leading-[1.5] text-balance">{announcementLabel}</p>
+          </div>
+        ) : (
+          <p className="mb-2 font-label text-[10px] tracking-[0.3em] text-wedding-wine uppercase sm:text-[11px]">
+            {eyebrowLabel}
+          </p>
+        )}
         <h1
           id="couple-names"
           className="font-heading text-[clamp(46px,12vw,68px)] leading-[1.3] font-normal tracking-[-0.065em] whitespace-nowrap text-wedding-wine sm:text-[clamp(43px,6.3vw,73px)]"
@@ -83,7 +108,10 @@ export function InvitationHeroContent({
         >
           {displayDate}
         </time>
-        <p className="mb-4 text-base font-medium">{greeting}</p>
+        <div className="mb-4 text-base font-medium">
+          <p>{greeting}</p>
+          {guestName && <p className="text-lg wrap-anywhere text-wedding-wine">{guestName}</p>}
+        </div>
         {action}
         <p className="mt-3 text-[14px] leading-[1.5] sm:text-[15px]">
           {welcomeLineOneLabel}

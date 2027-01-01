@@ -19,6 +19,7 @@ export type InvitationDto = {
   guestCount: number;
   expiresAt: string;
   personalMessage: string | null;
+  inviterName: string | null;
   guest: {
     fullName: string;
   };
@@ -47,6 +48,7 @@ export type UpdateInvitationManagementInput = { isTest: boolean } | { void: true
 export const invitationInputLimits = {
   addressIdLength: 128,
   personalMessageLength: 2000,
+  inviterNameLength: 200,
   maximumCreationAttempts: 5,
   httpBodyLength: 8192,
 } as const;
@@ -114,6 +116,7 @@ export type CreateInvitationInput = {
   addressId: string;
   expiresAt: string;
   personalMessage: string | null;
+  inviterName: string | null;
 };
 
 export type CreatedInvitationDto = {
@@ -126,6 +129,7 @@ export type CreatedInvitationDto = {
   address: AddressDto;
   expiresAt: string;
   personalMessage: string | null;
+  inviterName: string | null;
 };
 
 import type { AddressDto } from "./address";

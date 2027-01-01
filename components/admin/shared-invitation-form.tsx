@@ -30,6 +30,7 @@ import {
 import { AddressSummary } from "./address-summary";
 import { AdminDateTimeField } from "./date-time-field";
 import { formText, formZonedTimestamp, hasFieldError } from "./form-values";
+import { InviterNameField } from "./inviter-name-field";
 
 type SharedInvitationFormProps = { initial?: SharedInvitationSettingsDto };
 type SharedFormMutation =
@@ -81,6 +82,11 @@ export function SharedInvitationForm({ initial }: SharedInvitationFormProps): Re
   const deadlineError: string | undefined = deadlineInvalid ? t("invalidDeadline") : undefined;
   const savedMessage: string = initial?.personalMessage ?? "";
   const message: string = creating ? t("defaultMessage") : savedMessage;
+  const savedInviterName: string = initial?.inviterName ?? "";
+  const inviterNameInvalid: boolean = hasFieldError(mutation.error, "inviterName");
+  const inviterNameError: string | undefined = inviterNameInvalid
+    ? t("invalidInviterName")
+    : undefined;
   const eventLabel: string = t("event");
   const chooseEventLabel: string = t("chooseEvent");
   const invalidEventLabel: string = t("invalidEvent");
@@ -118,18 +124,26 @@ export function SharedInvitationForm({ initial }: SharedInvitationFormProps): Re
     const form: FormData = new FormData(event.currentTarget);
     const messageText: string = formText(form, "personalMessage");
     const personalMessage: string | null = messageText || null;
+    const inviterNameText: string = formText(form, "inviterName");
+    const inviterName: string | null = inviterNameText || null;
     const expiresAt: string =
       closed && initial ? initial.expiresAt : formZonedTimestamp(form, "expiresAt", timeZone);
     if (initial) {
       const input: SharedInvitationUpdate = {
         action: "edit",
         personalMessage,
+        inviterName,
         expiresAt,
         version: initial.version,
       };
       update.mutate(input);
     } else {
-      const input: SharedInvitationInput = { addressId: address.id, personalMessage, expiresAt };
+      const input: SharedInvitationInput = {
+        addressId: address.id,
+        personalMessage,
+        inviterName,
+        expiresAt,
+      };
       create.mutate(input, { onSuccess: handleCreated });
     }
   }
@@ -188,6 +202,11 @@ export function SharedInvitationForm({ initial }: SharedInvitationFormProps): Re
             defaultMinute={defaults?.minute}
             disabled={deadlineDisabled}
             error={deadlineError}
+          />
+          <InviterNameField
+            defaultValue={savedInviterName}
+            disabled={busy}
+            error={inviterNameError}
           />
           <div className="space-y-2">
             <label htmlFor="shared-message" className="font-medium">

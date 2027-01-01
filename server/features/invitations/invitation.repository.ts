@@ -56,6 +56,7 @@ const publicInvitationSelect = {
   guest_count: true,
   expires_at: true,
   personal_message: true,
+  inviter_name: true,
   user: {
     select: {
       full_name: true,
@@ -186,6 +187,7 @@ export const invitationRepository: InvitationRepository = {
             guest_count: 0,
             expires_at: expiresAt,
             personal_message: input.personalMessage,
+            inviter_name: input.inviterName,
             address: { connect: { id: input.addressId } },
             user: reusableGuest
               ? { connect: { id: existingContact.id } }

@@ -22,7 +22,15 @@ export function invitationEmailContent(
   invitation: CreatedInvitationDto,
   invitationUrl: string,
 ): InvitationEmailContent {
-  const copy = messages.Email.invitation;
+  const { hosted, ...coupleCopy } = messages.Email.invitation;
+  const copy: typeof coupleCopy = invitation.inviterName
+    ? { ...coupleCopy, ...hosted }
+    : coupleCopy;
+  const inviterHtml: string = invitation.inviterName
+    ? `<p style="margin:0 0 10px;font-family:Georgia,serif;font-size:20px;line-height:1.5;color:#722f37">${escapeHtml(invitation.inviterName).replaceAll("\n", "<br>")}</p>`
+    : "";
+  const inviterText: string | null =
+    invitation.inviterName && `${invitation.inviterName}\n${copy.label}`;
   const timeZone = invitation.address.eventTimeZone ?? "Asia/Ho_Chi_Minh";
   const dateFormatter = new Intl.DateTimeFormat("vi-VN", { dateStyle: "full", timeZone });
   const timeFormatter = new Intl.DateTimeFormat("vi-VN", { timeStyle: "short", timeZone });
@@ -79,6 +87,7 @@ export function invitationEmailContent(
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border:1px solid #e9dfd3;border-radius:16px">
             <tr>
               <td align="center" style="padding:32px 24px 28px;background:#fcf9f5;border-top:4px solid #722f37;border-radius:16px 16px 0 0">
+                ${inviterHtml}
                 <p style="margin:0 0 14px;font-size:11px;letter-spacing:3px;text-transform:uppercase;color:#9a7853">${escapeHtml(copy.label)}</p>
                 <h1 style="margin:0;font-family:Georgia,serif;color:#722f37;font-size:40px;font-weight:normal;line-height:1.2">${escapeHtml(copy.couple)}</h1>
                 <p aria-hidden="true" style="margin:16px 0 0;font-size:14px;letter-spacing:8px;color:#c6a67a">— &hearts; —</p>
@@ -125,6 +134,7 @@ export function invitationEmailContent(
   </body>
 </html>`;
   const textContent = [
+    inviterText,
     copy.couple,
     greeting,
     copy.intro,

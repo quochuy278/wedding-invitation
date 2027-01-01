@@ -39,6 +39,7 @@ export default async function SharedInvitationPage({
   const invitation: SharedInvitationDto | null = await sharedInvitationService.get(normalizedCode);
   if (!invitation) notFound();
   const t: Awaited<ReturnType<typeof getTranslations>> = await getTranslations("SharedInvitation");
+  const { inviterName }: SharedInvitationDto = invitation;
   const timeZone: string = invitation.address.eventTimeZone ?? "Asia/Ho_Chi_Minh";
   const displayDate: string = formatDottedDate(invitation.address.eventAt, timeZone);
   const greeting: string = t("greeting");
@@ -49,11 +50,16 @@ export default async function SharedInvitationPage({
         date={invitation.address.eventAt}
         displayDate={displayDate}
         greeting={greeting}
+        inviterName={inviterName}
         action={action}
       />
-      <InvitationSchedule eventAt={invitation.address.eventAt} timeZone={timeZone} />
-      <InvitationVenue venue={invitation.address} />
-      <InvitationNote personalMessage={invitation.personalMessage} />
+      <InvitationSchedule
+        eventAt={invitation.address.eventAt}
+        timeZone={timeZone}
+        inviterName={inviterName}
+      />
+      <InvitationVenue venue={invitation.address} inviterName={inviterName} />
+      <InvitationNote personalMessage={invitation.personalMessage} inviterName={inviterName} />
     </>
   );
 }

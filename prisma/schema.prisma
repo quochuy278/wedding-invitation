@@ -87,6 +87,7 @@ model Invitation {
   status             String
   guest_count        Int                    @default(1)
   personal_message   String?
+  inviter_name       String?
   admin_note         String?
   is_test            Boolean                @default(false)
   voided_at          DateTime?              @db.Timestamptz(3)

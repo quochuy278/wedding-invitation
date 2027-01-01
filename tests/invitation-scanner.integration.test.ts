@@ -71,6 +71,7 @@ before(async () => {
       addressId,
       expiresAt: new Date(Date.now() + 86400000).toISOString(),
       personalMessage: null,
+      inviterName: null,
     });
     invitations.push(invitation);
     const guest = await prisma.user.findUniqueOrThrow({ where: { email: invitation.email ?? "" } });

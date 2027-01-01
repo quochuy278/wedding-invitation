@@ -55,6 +55,7 @@ async function createInvitation(label: string, isTest = false) {
     addressId,
     expiresAt: now().add(1, "day").toISOString(),
     personalMessage: null,
+    inviterName: null,
     isTest,
   });
   const stored = await prisma.invitation.findUniqueOrThrow({ where: { id: created.id } });
@@ -158,6 +159,7 @@ test("a voided guest can receive one new invitation for the same venue", async (
     addressId,
     expiresAt: now().add(1, "day").toISOString(),
     personalMessage: null,
+    inviterName: null,
   };
   const isDuplicate = (error: unknown): boolean =>
     error instanceof InvitationCreationError && error.reason === "duplicateInvitation";
@@ -209,6 +211,7 @@ test("voiding a test invitation and changing one guest's invitation leave their 
       addressId: secondAddress.id,
       expiresAt: now().add(1, "day").toISOString(),
       personalMessage: null,
+      inviterName: null,
     });
     assert.ok(await invitationService.updateManagement(created.code, { void: true }));
     assert.ok(await invitationService.getByCode(second.code));

@@ -51,6 +51,7 @@ function toSharedInvitation(record: SharedInvitationRecord): SharedInvitationDto
     id: record.id,
     code: record.code,
     personalMessage: record.personal_message,
+    inviterName: record.inviter_name,
     expiresAt,
     registrationState,
     address,

@@ -5,7 +5,8 @@ Shared links are listed above the personal invitations in **Danh sách thiệp m
 the filter shows personal, shared or both. Create an invitation by selecting an
 existing event, a registration deadline in the event's time zone, and an optional
 message. The deadline defaults to 23:59 on the day before the event and the message to
-the greeting in the form's language; both can be changed. Recreating the same event invitation
+the greeting in the form's language; both can be changed. An optional
+[inviter](invitation-creation.md#inviter) shows the parents' names to everyone who opens the link. Recreating the same event invitation
 returns its stable link.
 No user record or personal invitation is created.
 

@@ -50,9 +50,17 @@ export function parseSharedInvitationInput(value: unknown): ParseResult<SharedIn
     false,
   );
   const personalMessage: string | null = personalMessageText || null;
+  const inviterNameText: string = textField(
+    value,
+    "inviterName",
+    errors,
+    invitationInputLimits.inviterNameLength,
+    false,
+  );
+  const inviterName: string | null = inviterNameText || null;
   return errors.length
     ? { success: false, errors }
-    : { success: true, data: { addressId, expiresAt, personalMessage } };
+    : { success: true, data: { addressId, expiresAt, personalMessage, inviterName } };
 }
 
 export function parseSharedInvitationUpdate(value: unknown): ParseResult<SharedInvitationUpdate> {
@@ -74,9 +82,17 @@ export function parseSharedInvitationUpdate(value: unknown): ParseResult<SharedI
     false,
   );
   const personalMessage: string | null = personalMessageText || null;
+  const inviterNameText: string = textField(
+    value,
+    "inviterName",
+    errors,
+    invitationInputLimits.inviterNameLength,
+    false,
+  );
+  const inviterName: string | null = inviterNameText || null;
   return errors.length
     ? { success: false, errors }
-    : { success: true, data: { action: "edit", version, expiresAt, personalMessage } };
+    : { success: true, data: { action: "edit", version, expiresAt, personalMessage, inviterName } };
 }
 
 export function parseAnonymousResponseInput(value: unknown): ParseResult<AnonymousResponseInput> {

@@ -109,6 +109,7 @@ test("shared HTTP enforces admin access and registers independent anonymous part
       addressId: address.id,
       expiresAt,
       personalMessage: "Shared invitation",
+      inviterName: null,
     };
     const createBody: string = JSON.stringify(createInput);
     const created: Response = await requestStatus(listPath, 200, {

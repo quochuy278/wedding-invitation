@@ -26,6 +26,7 @@ export function toInvitationDto(invitation: PublicInvitationRecord): InvitationD
     guestCount: invitation.guest_count,
     expiresAt: invitation.expires_at.toISOString(),
     personalMessage: invitation.personal_message,
+    inviterName: invitation.inviter_name,
     guest: {
       fullName: invitation.user.full_name,
     },

@@ -14,6 +14,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { useCreateWish } from "@/hooks/queries/use-wishes";
 import { ApiErrorCode } from "@/lib/api/types";
+import { invitationVoiceNamespace } from "@/lib/invitations/voice-namespace";
 import { guestResponseLimits } from "@/shared/contracts/guest-response";
 import type { InvitationWishDto } from "@/shared/contracts/invitation";
 import { InvitationButton } from "./invitation-button";
@@ -23,12 +24,16 @@ export function InvitationWishForm({
   code,
   guestName,
   initialWishes,
+  inviterName,
 }: {
   code: string;
   guestName: string;
   initialWishes: InvitationWishDto[];
+  inviterName: string | null;
 }) {
   const t = useTranslations("Invitation.wishes");
+  const voiceNamespace: string = invitationVoiceNamespace("Invitation.wishes", inviterName);
+  const voice: ReturnType<typeof useTranslations> = useTranslations(voiceNamespace);
   const errors = useTranslations("ApiErrors");
   const id = useId();
   const mutation = useCreateWish();
@@ -40,7 +45,7 @@ export function InvitationWishForm({
     ? mutation.error.code === ApiErrorCode.NotFound
       ? t("unavailable")
       : mutation.error.code === ApiErrorCode.BadRequest
-        ? t("invalidContent", { max: guestResponseLimits.maxWishLength })
+        ? voice("invalidContent", { max: guestResponseLimits.maxWishLength })
         : errors(mutation.error.code)
     : null;
 
@@ -84,7 +89,7 @@ export function InvitationWishForm({
           <form onSubmit={handleSubmit} className="space-y-4" aria-busy={busy}>
             <div className="space-y-2">
               <label htmlFor={`${id}-content`} className="block font-medium">
-                {t("contentLabel")}
+                {voice("contentLabel")}
               </label>
               <Textarea
                 id={`${id}-content`}
@@ -95,7 +100,7 @@ export function InvitationWishForm({
                 value={content}
                 onChange={(event) => setContent(event.currentTarget.value)}
                 disabled={busy}
-                placeholder={t("placeholder")}
+                placeholder={voice("placeholder")}
                 aria-describedby={`${id}-hint`}
                 aria-invalid={mutation.error?.code === ApiErrorCode.BadRequest || undefined}
                 className="min-h-32"
@@ -135,13 +140,13 @@ export function InvitationWishForm({
       </Dialog>
       {mutation.isSuccess ? (
         <p role="status" className="mt-3 text-sm text-wedding-wine">
-          {t("success")}
+          {voice("success")}
         </p>
       ) : null}
       {wishes.length > 0 ? (
         <details className="mx-auto mt-5 max-w-lg">
           <summary className="cursor-pointer py-2 text-sm text-wedding-wine">
-            {t("sentWishes", { count: wishes.length })}
+            {voice("sentWishes", { count: wishes.length })}
           </summary>
           <WishList wishes={wishes} />
         </details>

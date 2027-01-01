@@ -105,6 +105,7 @@ test("browser invitation services attach the guest key only to public API reques
       addressId: "test-address",
       expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
       personalMessage: null,
+      inviterName: null,
     });
     assert.deepEqual(calls, [
       { url: "/invitations/validate", key: guestApiHeaders[guestApiKeyHeader] },

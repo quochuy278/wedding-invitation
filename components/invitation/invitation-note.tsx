@@ -1,9 +1,14 @@
 import { useTranslations } from "next-intl";
+import { invitationVoiceNamespace } from "@/lib/invitations/voice-namespace";
 import { HeartDivider } from "./heart-divider";
 import { EnvelopeIllustration } from "./invitation-icons";
 
-export function InvitationNote({ personalMessage }: { personalMessage: string | null }) {
+type InvitationNoteProps = { personalMessage: string | null; inviterName: string | null };
+
+export function InvitationNote({ personalMessage, inviterName }: InvitationNoteProps) {
   const t = useTranslations("Invitation.note");
+  const voiceNamespace: string = invitationVoiceNamespace("Invitation.note", inviterName);
+  const voice: ReturnType<typeof useTranslations> = useTranslations(voiceNamespace);
 
   return (
     <section
@@ -24,11 +29,11 @@ export function InvitationNote({ personalMessage }: { personalMessage: string | 
           <p className="whitespace-pre-line text-[15px] leading-[1.4]">{personalMessage}</p>
         ) : (
           <p className="text-[15px] leading-[1.4]">
-            {t("lineOne")}
+            {voice("lineOne")}
             <br />
-            {t("lineTwo")}
+            {voice("lineTwo")}
             <br />
-            {t("lineThree")}
+            {voice("lineThree")}
           </p>
         )}
       </div>

@@ -32,7 +32,10 @@
     "storageChanged": "Xác nhận trong trình duyệt vừa thay đổi. Vui lòng đóng cửa sổ này và mở lại để kiểm tra.",
     "conflict": "Thông tin xác nhận đã được cập nhật ở cửa sổ khác. Thông tin mới đã được tải lại; vui lòng kiểm tra trước khi gửi.",
     "retry": "Thử lại",
-    "browserHint": "Mỗi nhóm chỉ cần xác nhận một lần. Mở lại bằng trình duyệt này để xem hoặc sửa thông tin."
+    "browserHint": "Mỗi nhóm chỉ cần xác nhận một lần. Mở lại bằng trình duyệt này để xem hoặc sửa thông tin.",
+    "hosted": {
+      "saved": "Đã ghi nhận nhóm của quý khách có {count} người tham dự."
+    }
   },
   "Metadata": {
     "title": "Thiệp mời cưới",
@@ -53,7 +56,15 @@
       "viewInvitation": "Xem thiệp mời",
       "deadline": "Vui lòng xác nhận tham dự trước {value}.",
       "fallbackLink": "Nếu nút bên trên không mở được, bạn có thể dùng đường dẫn này:",
-      "closing": "Rất mong được gặp bạn trong ngày vui của chúng mình."
+      "closing": "Rất mong được gặp bạn trong ngày vui của chúng mình.",
+      "hosted": {
+        "subject": "Thiệp mời cưới Huy & Phụng",
+        "label": "Trân trọng báo tin lễ cưới của các con chúng tôi",
+        "greeting": "Kính gửi {name},",
+        "intro": "Kính mời quý khách đến chung vui cùng gia đình chúng tôi. Quý khách vui lòng xem thiệp và xác nhận tham dự qua đường dẫn bên dưới.",
+        "fallbackLink": "Nếu nút bên trên không mở được, quý khách có thể dùng đường dẫn này:",
+        "closing": "Gia đình chúng tôi hân hạnh được đón tiếp quý khách."
+      }
     }
   },
   "ApiErrors": {
@@ -174,7 +185,8 @@
       "closeRegistration": "Đóng nhận đăng ký",
       "closeHint": "Người nhận vẫn xem được thông tin tiệc, nhưng không thể đăng ký hoặc sửa thông tin. Link và các lượt đăng ký đã lưu được giữ lại. Thao tác này chưa hỗ trợ mở lại.",
       "cancel": "Quay lại",
-      "confirmClose": "Xác nhận đóng đăng ký"
+      "confirmClose": "Xác nhận đóng đăng ký",
+      "invalidInviterName": "Kiểm tra lại tên người mời."
     },
     "dateTime": {
       "hour": "Giờ",
@@ -489,6 +501,11 @@
       "preview": "Xem thiệp",
       "copied": "Đã sao chép. Bạn có thể dán vào Zalo hoặc Messenger để gửi.",
       "copyFailed": "Chưa sao chép được. Bạn hãy nhấn giữ vào link bên trên để sao chép."
+    },
+    "inviterName": {
+      "label": "Người mời (không bắt buộc)",
+      "placeholder": "Ví dụ: Bà Nguyễn Thị Lan",
+      "hint": "Dành cho thiệp do cha mẹ đứng mời; mỗi người một dòng. Để trống thì Huy & Phụng mời."
     }
   },
   "Error": {
@@ -532,7 +549,13 @@
       "artworkLineOne": "Cùng nhau",
       "artworkLineTwo": "đến một chương mới!",
       "artworkLineThree": "của cuộc đời",
-      "guest": "Trân trọng mời {name}"
+      "guest": "Trân trọng mời {name}",
+      "hosted": {
+        "announcement": "Trân trọng báo tin lễ cưới của các con chúng tôi",
+        "greeting": "Trân trọng kính mời",
+        "welcomeLineOne": "Rất mong quý khách dành thời gian",
+        "welcomeLineTwo": "đến chung vui cùng gia đình chúng tôi."
+      }
     },
     "schedule": {
       "heading": "Thông tin buổi tiệc",
@@ -549,6 +572,9 @@
           "title": "Kết thúc dự kiến",
           "description": "Cảm ơn bạn đã là một phần trong ngày đặc biệt này."
         }
+      },
+      "hosted": {
+        "guestWelcome": "Gia đình chúng tôi hân hạnh đón tiếp quý khách."
       }
     },
     "venue": {
@@ -562,13 +588,21 @@
       "calendarMap": "Bản đồ địa điểm",
       "calendarUnavailable": "Thông tin lịch chưa được cập nhật.",
       "floor": "Tầng: {value}",
-      "entrance": "Lối vào: {value}"
+      "entrance": "Lối vào: {value}",
+      "hosted": {
+        "calendarDescription": "Gia đình chúng tôi hân hạnh đón tiếp quý khách. Thời lượng dự kiến 3 giờ, quý khách có thể chỉnh lại khi lưu vào lịch."
+      }
     },
     "note": {
       "heading": "Lời nhắn nhỏ",
       "lineOne": "Sự hiện diện của bạn",
       "lineTwo": "là niềm vui lớn nhất",
-      "lineThree": "đối với chúng mình."
+      "lineThree": "đối với chúng mình.",
+      "hosted": {
+        "lineOne": "Sự hiện diện của quý khách",
+        "lineTwo": "là niềm vinh hạnh",
+        "lineThree": "của gia đình chúng tôi."
+      }
     },
     "rsvp": {
       "trigger": "Xác nhận tham dự",
@@ -589,7 +623,20 @@
       "accepted": "Đã xác nhận tham dự: {count} người. Hẹn gặp bạn nhé!",
       "declined": "Đã ghi nhận bạn không thể tham dự. Cảm ơn bạn đã phản hồi!",
       "invalidCount": "Nhập tổng số người bằng số nguyên từ 1 trở lên nhé.",
-      "unavailable": "Thiệp này đã hết hạn hoặc không còn hiệu lực nên chưa thể lưu phản hồi."
+      "unavailable": "Thiệp này đã hết hạn hoặc không còn hiệu lực nên chưa thể lưu phản hồi.",
+      "hosted": {
+        "attended": "Đã ghi nhận quý khách tham dự. Gia đình chúng tôi xin cảm ơn!",
+        "alreadyAttended": "Quý khách đã check-in nên không thể thay đổi phản hồi tham dự.",
+        "title": "Xác nhận tham dự",
+        "description": "Kính mong {name} xác nhận để chúng tôi tiện đón tiếp.",
+        "attendance": "Quý khách có thể tham dự không?",
+        "yes": "Tôi sẽ tham dự",
+        "no": "Rất tiếc, tôi không thể tham dự",
+        "countHint": "Bao gồm cả quý khách và những người đi cùng. Nếu đến một mình, vui lòng nhập 1.",
+        "accepted": "Đã xác nhận tham dự: {count} người. Hân hạnh được đón tiếp quý khách!",
+        "declined": "Đã ghi nhận quý khách không thể tham dự. Cảm ơn quý khách đã phản hồi!",
+        "invalidCount": "Vui lòng nhập tổng số người bằng số nguyên từ 1 trở lên."
+      }
     },
     "wishes": {
       "heading": "Lời chúc yêu thương",
@@ -606,7 +653,16 @@
       "sentWishes": "Lời chúc bạn đã gửi ({count})",
       "invalidContent": "Viết lời chúc từ 1 đến {max} ký tự nhé.",
       "unavailable": "Thiệp này đã hết hạn hoặc không còn hiệu lực nên chưa thể gửi lời chúc.",
-      "closing": "Thân mến, {groom} & {bride}"
+      "closing": "Thân mến, {groom} & {bride}",
+      "hosted": {
+        "description": "Kính mời quý khách gửi lời chúc đến các con chúng tôi.",
+        "contentLabel": "Lời chúc của quý khách",
+        "placeholder": "Viết lời chúc dành cho Huy & Phụng…",
+        "success": "Gia đình chúng tôi đã nhận được lời chúc. Xin cảm ơn quý khách!",
+        "sentWishes": "Lời chúc quý khách đã gửi ({count})",
+        "invalidContent": "Vui lòng viết lời chúc từ 1 đến {max} ký tự.",
+        "closing": "Trân trọng cảm ơn"
+      }
     }
   },
   "InvitationTicket": {
@@ -632,7 +688,16 @@
     "liveTimeZone": "Giờ tại địa điểm tổ chức",
     "liveHint": "Khi xuất trình, giữ trang vé đang mở để người đón khách nhìn thấy đồng hồ chạy và dấu chuyển động quanh mã QR.",
     "viewInvitation": "Xem lại thiệp mời",
-    "footer": "Hẹn gặp bạn trong ngày vui của chúng mình."
+    "footer": "Hẹn gặp bạn trong ngày vui của chúng mình.",
+    "hosted": {
+      "eyebrow": "Hân hạnh đón tiếp quý khách",
+      "title": "Vé mời của quý khách",
+      "description": "Kính mong quý khách giữ lại vé này để sử dụng khi đến dự tiệc.",
+      "qrTitle": "Mã QR của quý khách",
+      "issuedBy": "Được cấp bởi gia đình Huy & Phụng",
+      "qrHint": "Vui lòng mở trang vé này để xuất trình QR khi đến dự tiệc.",
+      "footer": "Gia đình chúng tôi trân trọng cảm ơn quý khách."
+    }
   },
   "Ui": {
     "carousel": {

@@ -16,6 +16,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { useCreateRsvp } from "@/hooks/queries/use-rsvps";
 import { ApiErrorCode } from "@/lib/api/types";
+import { invitationVoiceNamespace } from "@/lib/invitations/voice-namespace";
 import { type Attendance, guestResponseLimits } from "@/shared/contracts/guest-response";
 import { isConfirmedInvitationStatus } from "@/shared/utils/invitation-status";
 import { InvitationButton } from "./invitation-button";
@@ -28,8 +29,16 @@ export function InvitationRsvp({
   status,
   guestCount,
   ticketHref,
-}: RsvpState & { code: string; guestName: string; ticketHref: string }) {
+  inviterName,
+}: RsvpState & {
+  code: string;
+  guestName: string;
+  ticketHref: string;
+  inviterName: string | null;
+}) {
   const t = useTranslations("Invitation.rsvp");
+  const voiceNamespace: string = invitationVoiceNamespace("Invitation.rsvp", inviterName);
+  const voice: ReturnType<typeof useTranslations> = useTranslations(voiceNamespace);
   const hero = useTranslations("Invitation.hero");
   const errors = useTranslations("ApiErrors");
   const id = useId();
@@ -45,9 +54,9 @@ export function InvitationRsvp({
     ? mutation.error.code === ApiErrorCode.NotFound
       ? t("unavailable")
       : mutation.error.code === ApiErrorCode.Conflict
-        ? t("alreadyAttended")
+        ? voice("alreadyAttended")
         : mutation.error.code === ApiErrorCode.BadRequest
-          ? t("invalidCount")
+          ? voice("invalidCount")
           : errors(mutation.error.code)
     : null;
 
@@ -61,10 +70,10 @@ export function InvitationRsvp({
         >
           {t("viewInvitation")}
         </InvitationButton>
-        <p role="status" className="mx-auto mt-3 max-w-sm text-sm text-wedding-wine">
+        <p role="status" className="mx-auto mt-3 max-w-sm text-sm text-balance text-wedding-wine">
           {response.status === "attended"
-            ? t("attended")
-            : t("accepted", { count: response.guestCount })}
+            ? voice("attended")
+            : voice("accepted", { count: response.guestCount })}
         </p>
       </div>
     );
@@ -108,12 +117,12 @@ export function InvitationRsvp({
           showCloseButton={!busy}
         >
           <DialogHeader>
-            <DialogTitle className="pr-6 text-xl text-wedding-wine">{t("title")}</DialogTitle>
-            <DialogDescription>{t("description", { name: guestName })}</DialogDescription>
+            <DialogTitle className="pr-6 text-xl text-wedding-wine">{voice("title")}</DialogTitle>
+            <DialogDescription>{voice("description", { name: guestName })}</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSubmit} className="space-y-5" aria-busy={busy}>
             <fieldset disabled={busy} className="space-y-3">
-              <legend className="mb-3 font-medium">{t("attendance")}</legend>
+              <legend className="mb-3 font-medium">{voice("attendance")}</legend>
               {(["yes", "no"] as const).map((value) => (
                 <label
                   key={value}
@@ -127,7 +136,7 @@ export function InvitationRsvp({
                     onChange={() => setAttendance(value)}
                     className="size-4 accent-wedding-wine"
                   />
-                  {t(value)}
+                  {voice(value)}
                 </label>
               ))}
               {attendance === "yes" ? (
@@ -153,7 +162,7 @@ export function InvitationRsvp({
                     className="h-11"
                   />
                   <p id={`${id}-hint`} className="text-xs text-muted-foreground">
-                    {t("countHint")}
+                    {voice("countHint")}
                   </p>
                 </div>
               ) : null}
@@ -190,8 +199,8 @@ export function InvitationRsvp({
         </Link>
       </div>
       {hasResponded ? (
-        <p role="status" className="mx-auto mt-3 max-w-sm text-sm text-wedding-wine">
-          {t("declined")}
+        <p role="status" className="mx-auto mt-3 max-w-sm text-sm text-balance text-wedding-wine">
+          {voice("declined")}
         </p>
       ) : null}
     </div>

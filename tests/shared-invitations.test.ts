@@ -35,6 +35,7 @@ test("shared invitation input reuses existing event, message and timestamp limit
     addressId: "venue",
     expiresAt: "2027-01-01T10:00:00+07:00",
     personalMessage: "  Welcome  ",
+    inviterName: "  Bà Nguyễn Thị Lan  ",
   };
   const parsed: ParseResult<SharedInvitationInput> = parseSharedInvitationInput(input);
   assert.deepEqual(parsed, {
@@ -43,14 +44,23 @@ test("shared invitation input reuses existing event, message and timestamp limit
       addressId: "venue",
       expiresAt: "2027-01-01T10:00:00+07:00",
       personalMessage: "Welcome",
+      inviterName: "Bà Nguyễn Thị Lan",
     },
   });
+  const withoutInviter: ParseResult<SharedInvitationInput> = parseSharedInvitationInput({
+    ...input,
+    inviterName: "   ",
+  });
+  assert.ok(withoutInviter.success);
+  assert.equal(withoutInviter.data.inviterName, null);
   const oversizedMessage: string = "x".repeat(2001);
+  const oversizedInviterName: string = "x".repeat(201);
   const invalidInputs: unknown[] = [
     null,
     {},
     { addressId: "venue", expiresAt: "2027-02-30T00:00:00Z" },
     { addressId: "venue", expiresAt: "2027-01-01T00:00:00Z", personalMessage: oversizedMessage },
+    { ...input, inviterName: oversizedInviterName },
   ];
   for (const invalidInput of invalidInputs) {
     const result: ParseResult<SharedInvitationInput> = parseSharedInvitationInput(invalidInput);

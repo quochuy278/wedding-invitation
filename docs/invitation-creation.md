@@ -42,6 +42,14 @@ The best result must contain finite, bounded coordinates and refer to a building
 
 Both migrations are additive. Existing address text, event times, and invitations remain intact; new venue fields are nullable in the database for legacy compatibility. Apply with `pnpm db:deploy`, then regenerate the client with `pnpm db:generate`.
 
+## Inviter
+
+**Người mời** is an optional field on personal and shared invitations, stored in `inviter_name` (at most 200 characters, one person per line). It is for invitations sent by parents.
+
+When it is empty, the invitation stays in the couple's voice. When it is filled, the name replaces the small heading above the couple's names, followed by the announcement of the wedding and “Trân trọng kính mời” with the guest's name. The remaining guest-facing text, the email and the ticket then speak for the family. That text lives in the `hosted` keys beside the couple's text in `messages/vi.json`; `invitationVoiceNamespace` selects it.
+
+Type the guest's name the way the inviter addresses them. The inviter of a shared invitation can be edited later. A personal invitation has no edit form, so a wrong name means voiding it and creating a new one. Deploy `20270101120000_add_invitation_inviter_name` before serving this version; existing invitations keep a null value.
+
 ## API
 
 `GET /api/addresses` returns `{ data: { items: AddressDto[] } }`, ordered by creation time descending and ID descending. The small wedding venue collection is returned together for selection.
@@ -57,11 +65,12 @@ Both migrations are additive. Existing address text, event times, and invitation
   "phoneNumber": null,
   "addressId": "saved-venue-id",
   "expiresAt": "2027-06-01T11:00:00.000Z",
-  "personalMessage": "Hẹn gặp bạn ở sảnh Hoa Sen!"
+  "personalMessage": "Hẹn gặp bạn ở sảnh Hoa Sen!",
+  "inviterName": null
 }
 ```
 
-Name, an existing venue, and a future deadline are required. Email, phone and personal message are optional; blank values are stored as null, and an email must be valid when provided. Email is trimmed and lowercased. Without any contact, every creation adds a new guest, so guests can share a name and repeating a submission creates a second link. With a phone but no email, the saved guest is reused only when the name also matches; otherwise the phone returns `contactConflict`. A database check keeps email required for administrators. An existing active guest with the same email and phone can receive an invitation for another venue. Each guest has at most one unvoided invitation per venue, including soft-deleted invitations. After an invitation is voided, the guest can receive a new one for that venue. Reusing a venue for that guest returns 409 with `duplicateInvitation` on `addressId`. Conflicting contacts, administrator accounts and soft-deleted guests return 409 with `contactConflict`.
+Name, an existing venue, and a future deadline are required. Email, phone, personal message and inviter name are optional; blank values are stored as null, and an email must be valid when provided. Email is trimmed and lowercased. Without any contact, every creation adds a new guest, so guests can share a name and repeating a submission creates a second link. With a phone but no email, the saved guest is reused only when the name also matches; otherwise the phone returns `contactConflict`. A database check keeps email required for administrators. An existing active guest with the same email and phone can receive an invitation for another venue. Each guest has at most one unvoided invitation per venue, including soft-deleted invitations. After an invitation is voided, the guest can receive a new one for that venue. Reusing a venue for that guest returns 409 with `duplicateInvitation` on `addressId`. Conflicting contacts, administrator accounts and soft-deleted guests return 409 with `contactConflict`.
 
 Guest creation and invitation creation share a transaction. The guest has level 1 and no password; the invitation has a generated unique code, `pending` status, and guest count 0 until attendance is recorded. An invalid venue, duplicate contact, or expired deadline leaves no partial guest/invitation. The deadline is independent of the venue event time.
 
@@ -73,7 +82,7 @@ Creation returns `{ data: CreatedInvitationDto }` with status 201. Every endpoin
 
 Axios services and React Query hooks load venues and create records. Successful mutations invalidate the matching list cache. Protected creation requests support one auth refresh/retry; public invitation code endpoints keep their refresh exclusion.
 
-The form shows server field errors, loading states, an empty venue state, and a retry button for venue loading. Successful invitation creation displays its real code and link with share, copy and preview actions. **Chia sẻ** opens the device share sheet when the browser supports it and copies the link if that fails. **Tạo thiệp tiếp theo** keeps the venue and deadline and clears the guest and message. The list offers the same actions through **Gửi thiệp** while the link is active. An empty personal message shows the default sentence from the invitation page. `/invitation/[code]` loads the persisted guest, venue, event time, and personal message; invalid, expired, or deleted invitations show the existing not-found page.
+The form shows server field errors, loading states, an empty venue state, and a retry button for venue loading. Successful invitation creation displays its real code and link with share, copy and preview actions. **Chia sẻ** opens the device share sheet when the browser supports it and copies the link if that fails. **Tạo thiệp tiếp theo** keeps the venue, deadline and inviter and clears the guest and message. The list offers the same actions through **Gửi thiệp** while the link is active. An empty personal message shows the default sentence from the invitation page. `/invitation/[code]` loads the persisted guest, venue, event time, and personal message; invalid, expired, or deleted invitations show the existing not-found page.
 
 The guest map button searches Google Maps using the fetched venue's name and full `addressText`, joined as `NAME, FULL_ADDRESS`. Values are URL-encoded and multiline whitespace is normalized. This opens a named place result rather than a coordinate-only pin when Google resolves the venue. Missing name or full address disables the map link; stored coordinates are not required for this link. Floors, halls and entrance instructions stay on the invitation instead of being appended to the search query. This query was checked against the saved Luxury Palace venue and opened its business listing at 171 Nguyễn Thái Sơn.
 

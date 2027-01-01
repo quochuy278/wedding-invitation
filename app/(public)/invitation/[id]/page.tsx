@@ -24,6 +24,7 @@ export default async function InvitationPage({ params }: { params: Promise<{ id:
   const { id: code } = await params;
   const invitation = await invitationService.getByCode(code);
   if (!invitation) notFound();
+  const { inviterName } = invitation;
   const timeZone = invitation.address.eventTimeZone ?? "Asia/Ho_Chi_Minh";
   const date = new Date(invitation.address.eventAt);
   const dateOptions: Intl.DateTimeFormatOptions = {
@@ -42,19 +43,25 @@ export default async function InvitationPage({ params }: { params: Promise<{ id:
     date: invitation.address.eventAt,
     displayDate,
     guestName: invitation.guest.fullName,
+    inviterName,
   };
   const ticketHref = `/ticket/${encodeURIComponent(invitation.code)}`;
 
   return (
     <>
       <InvitationHero invitation={hero} ticketHref={ticketHref} />
-      <InvitationSchedule eventAt={invitation.address.eventAt} timeZone={timeZone} />
-      <InvitationVenue venue={invitation.address} />
-      <InvitationNote personalMessage={invitation.personalMessage} />
+      <InvitationSchedule
+        eventAt={invitation.address.eventAt}
+        timeZone={timeZone}
+        inviterName={inviterName}
+      />
+      <InvitationVenue venue={invitation.address} inviterName={inviterName} />
+      <InvitationNote personalMessage={invitation.personalMessage} inviterName={inviterName} />
       <InvitationWishes
         code={invitation.code}
         guestName={invitation.guest.fullName}
         wishes={invitation.wishes}
+        inviterName={inviterName}
       />
     </>
   );
