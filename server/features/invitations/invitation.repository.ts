@@ -43,6 +43,17 @@ export type InvitationListRecord = Prisma.InvitationGetPayload<{
   select: typeof adminInvitationSelect;
 }>;
 
+const invitationMessageSelect = {
+  code: true,
+  message_sent_at: true,
+  user: { select: { full_name: true } },
+  address: { select: { name: true, event_at: true, event_time_zone: true } },
+} as const satisfies Prisma.InvitationSelect;
+
+export type InvitationMessageRecord = Prisma.InvitationGetPayload<{
+  select: typeof invitationMessageSelect;
+}>;
+
 type InvitationListResult = {
   items: InvitationListRecord[];
   pagination: InvitationListDto["pagination"];
@@ -88,6 +99,8 @@ export type CreatedInvitationRecord = Prisma.InvitationGetPayload<{
 type InvitationRepository = {
   create(input: CreateInvitationInput): Promise<CreatedInvitationRecord>;
   findPage(params: InvitationListCriteria): Promise<InvitationListResult>;
+  findMessages(): Promise<InvitationMessageRecord[]>;
+  updateMessageSent(code: string, isSent: boolean): Promise<boolean>;
   updateAdminNote(code: string, adminNote: string | null): Promise<boolean>;
   updateManagement(code: string, input: UpdateInvitationManagementInput): Promise<boolean>;
   findActiveIdByCode(code: string): Promise<InvitationIdRecord | null>;
@@ -98,6 +111,17 @@ type InvitationRepository = {
     expiresAt: string;
   }): Promise<{ record: PublicInvitationRecord; recorded: boolean } | null>;
 };
+
+function sendableInvitationWhere(): Prisma.InvitationWhereInput {
+  const currentDate: Date = now().toDate();
+  return {
+    ...adminInvitationWhere,
+    is_test: false,
+    voided_at: null,
+    inviter_name: { not: null },
+    expires_at: { gt: currentDate },
+  };
+}
 
 export function activeInvitationWhere(code: string): Prisma.InvitationWhereInput {
   const currentDate: Date = now().toDate();
@@ -282,6 +306,25 @@ export const invitationRepository: InvitationRepository = {
       },
       { isolationLevel: "RepeatableRead" },
     );
+  },
+
+  findMessages(): Promise<InvitationMessageRecord[]> {
+    const where: Prisma.InvitationWhereInput = sendableInvitationWhere();
+    return prisma.invitation.findMany({
+      where,
+      select: invitationMessageSelect,
+      orderBy: [{ created_at: "asc" }, { id: "asc" }],
+    });
+  },
+
+  async updateMessageSent(code: string, isSent: boolean): Promise<boolean> {
+    const where: Prisma.InvitationWhereInput = { ...sendableInvitationWhere(), code };
+    const sentAt: Date | null = isSent ? now().toDate() : null;
+    const result = await prisma.invitation.updateMany({
+      where,
+      data: { message_sent_at: sentAt },
+    });
+    return result.count === 1;
   },
 
   async updateAdminNote(code: string, adminNote: string | null): Promise<boolean> {
