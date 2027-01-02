@@ -84,6 +84,17 @@ export type InvitationListItemDto = {
 
 export type UpdateInvitationNoteInput = { adminNote: string | null };
 
+export type InvitationMessageDto = {
+  code: string;
+  guestName: string;
+  venue: Pick<AddressDto, "name" | "eventAt" | "eventTimeZone">;
+  sentAt: string | null;
+};
+
+export type InvitationMessageListDto = { items: InvitationMessageDto[] };
+
+export type UpdateInvitationMessageInput = { isSent: boolean };
+
 export type InvitationEmailStatus =
   | "pending"
   | "accepted"

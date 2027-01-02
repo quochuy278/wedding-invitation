@@ -8,6 +8,7 @@ import {
   MapPinIcon,
   MenuIcon,
   ScanLineIcon,
+  SendIcon,
   UserRoundIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -38,6 +39,7 @@ type NavigationLabel =
   | "overview"
   | "createInvitation"
   | "invitations"
+  | "sendInvitations"
   | "addresses"
   | "scan"
   | "createUser";
@@ -75,6 +77,7 @@ const NAVIGATION_ITEMS: NavigationItem[] = [
     icon: ListChecksIcon,
     label: "invitations",
   },
+  { href: "/dashboard/invitations/send", icon: SendIcon, label: "sendInvitations" },
   { href: "/dashboard/addresses", icon: MapPinIcon, label: "addresses" },
   { href: "/dashboard/scan", icon: ScanLineIcon, label: "scan" },
   { href: "/dashboard/users/new", icon: UserRoundIcon, label: "createUser" },

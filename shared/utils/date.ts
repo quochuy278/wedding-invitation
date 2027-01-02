@@ -64,6 +64,21 @@ export function formatLocalDateTime(timestamp: string, timeZone?: string): strin
   });
 }
 
+export function formatLocalTime(timestamp: string, timeZone?: string): string {
+  const date: Date = dateFromTimestamp(timestamp);
+  return date.toLocaleTimeString("vi-VN", {
+    timeZone,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  });
+}
+
+export function formatLocalWeekday(timestamp: string, timeZone?: string): string {
+  const date: Date = dateFromTimestamp(timestamp);
+  return date.toLocaleDateString("vi-VN", { timeZone, weekday: "long" });
+}
+
 export function formatLocalDate(timestamp: string, timeZone?: string): string {
   const date: Date = dayjs(timestamp).toDate();
   return date.toLocaleDateString("en-GB", {

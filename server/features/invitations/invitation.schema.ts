@@ -11,6 +11,7 @@ import {
   invitationInputLimits,
   invitationPaginationDefaults,
   type UpdateInvitationManagementInput,
+  type UpdateInvitationMessageInput,
   type UpdateInvitationNoteInput,
   type ValidateInvitationCodeInput,
 } from "@/shared/contracts/invitation";
@@ -32,6 +33,15 @@ export function parseUpdateInvitationManagementInput(
     success: false,
     errors: [{ field: "body", message: "Provide either isTest (boolean) or void: true." }],
   };
+}
+
+export function parseUpdateInvitationMessageInput(
+  value: unknown,
+): ParseResult<UpdateInvitationMessageInput> {
+  if (!isRecord(value) || typeof value.isSent !== "boolean") {
+    return { success: false, errors: [{ field: "isSent", message: "Must be a boolean." }] };
+  }
+  return { success: true, data: { isSent: value.isSent } };
 }
 
 export function parseUpdateInvitationNoteInput(

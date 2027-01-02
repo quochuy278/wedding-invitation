@@ -2,6 +2,7 @@
 
 import {
   type UseMutationResult,
+  type UseQueryResult,
   useMutation,
   useQuery,
   useQueryClient,
@@ -14,7 +15,9 @@ import type {
   InvitationDto,
   InvitationListDto,
   InvitationListParams,
+  InvitationMessageListDto,
   UpdateInvitationManagementInput,
+  UpdateInvitationMessageInput,
   UpdateInvitationNoteInput,
   ValidateInvitationCodeInput,
 } from "@/shared/contracts/invitation";
@@ -24,6 +27,7 @@ export const invitationQueryKeys = {
   all: ["invitations"] as const,
   list: (params: InvitationListParams, timeZone?: string) =>
     [...invitationQueryKeys.all, "list", params, timeZone] as const,
+  messages: () => [...invitationQueryKeys.all, "messages"] as const,
 };
 
 export function useCreateInvitation() {
@@ -45,6 +49,33 @@ export function useInvitations(params: InvitationListParams, timeZone?: string) 
     staleTime: 0,
     retry: (failureCount, error) =>
       error.status !== 401 && error.status !== 403 && failureCount < 1,
+  });
+}
+
+export function useInvitationMessages(): UseQueryResult<
+  InvitationMessageListDto,
+  ResolvedApiError
+> {
+  return useQuery<InvitationMessageListDto, ResolvedApiError>({
+    queryKey: invitationQueryKeys.messages(),
+    queryFn: ({ signal }) => invitationService.listMessages(signal),
+    staleTime: 0,
+    retry: (failureCount, error) =>
+      error.status !== 401 && error.status !== 403 && failureCount < 1,
+  });
+}
+
+type InvitationMessageMutationInput = UpdateInvitationMessageInput & { code: string };
+
+export function useUpdateInvitationMessage(): UseMutationResult<
+  void,
+  ResolvedApiError,
+  InvitationMessageMutationInput
+> {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ code, isSent }) => invitationService.updateMessage(code, { isSent }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: invitationQueryKeys.messages() }),
   });
 }
 
